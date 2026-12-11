@@ -6,6 +6,7 @@
 <title>S700rx</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2222%22%20fill%3D%22%2317181b%22/%3E%3Crect%20x%3D%222.5%22%20y%3D%222.5%22%20width%3D%2295%22%20height%3D%2295%22%20rx%3D%2221.5%22%20fill%3D%22none%22%20stroke%3D%22%232c2e33%22%20stroke-width%3D%221%22/%3E%3Cg%20id%3D%22art%22%20transform%3D%22translate%2850%2050%29%20scale%281.18%29%20translate%28-50%20-50%29%22%3E%3CclipPath%20id%3D%22sun%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2237%22/%3E%3C/clipPath%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2237%22%20fill%3D%22%23d9cfae%22/%3E%3Cg%20clip-path%3D%22url%28%23sun%29%22%3E%3Crect%20x%3D%2210%22%20y%3D%2255.64%22%20width%3D%2280%22%20height%3D%221.76%22%20fill%3D%22%2317181b%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2262.69%22%20width%3D%2280%22%20height%3D%222.64%22%20fill%3D%22%2317181b%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2270.09%22%20width%3D%2280%22%20height%3D%223.52%22%20fill%3D%22%2317181b%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2277.84%22%20width%3D%2280%22%20height%3D%224.58%22%20fill%3D%22%2317181b%22/%3E%3C/g%3E%3Cpolygon%20points%3D%2224.93%2C29.59%2042.43%2C35.39%2043.57%2C32.61%2027.07%2C24.41%22%20fill%3D%22%2317181b%22/%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%2227%22%20r%3D%222.8%22%20fill%3D%22%2317181b%22/%3E%3Cellipse%20cx%3D%2247.25%22%20cy%3D%2235.75%22%20rx%3D%223.5%22%20ry%3D%225.4%22%20transform%3D%22rotate%28-67.6%2047.25%2035.75%29%22%20fill%3D%22%2317181b%22/%3E%3Cpolygon%20points%3D%2275.16%2C39.33%2056.55%2C46.57%2057.45%2C49.43%2076.84%2C44.67%22%20fill%3D%22%2317181b%22/%3E%3Ccircle%20cx%3D%2276%22%20cy%3D%2242%22%20r%3D%222.8%22%20fill%3D%22%2317181b%22/%3E%3Cellipse%20cx%3D%2252.61%22%20cy%3D%2249.39%22%20rx%3D%223.5%22%20ry%3D%225.4%22%20transform%3D%22rotate%2872.5%2052.61%2049.39%29%22%20fill%3D%22%2317181b%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* catch Chrome's install offer as early as possible: it can arrive before the rest of the page has loaded */ try { addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.earlyInstall = e; }); } catch (e) {}</script>
 <meta name="theme-color" content="#17181b">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="S700rx">
@@ -331,11 +332,17 @@ select option { color-scheme: dark; }
 
 [hidden] { display: none !important; }
 
+/* Install offer (the Install app button and the bar opened by #install) */
+#installBtn { display: none; font-size: 12px; padding: 0 11px; margin-left: auto; align-self: center; } #installBtn.show { display: inline-block; }
+.installbar { display: none; align-items: center; gap: 12px; margin: 10px 20px 0; background: #e8e3d3; border: 1px solid #b7ae93; border-radius: 8px; padding: 10px 14px; font-size: 13px; }
+.installbar.show { display: flex; } .installbar .msg { flex: 1; } .installbar .msg b { color: var(--accent); }
+
 </style>
 </head>
 <body>
+<div class="installbar" id="installBar"><div class="msg"><b>S700rx works as an app on your computer.</b> <span id="installHint">Its own window and Dock icon, and it opens without a connection.</span></div><button class="primary" id="installBarBtn" type="button">Install app</button><button id="installBarNo" type="button">Not now</button></div>
 <main>
-  <header><div class="brand"><h1>S700<span>rx</span></h1><p class="sub">Akai S700 / X7000 sample editor</p></div></header>
+  <header><div class="brand"><h1>S700<span>rx</span></h1><p class="sub">Akai S700 / X7000 sample editor</p></div><button id="installBtn" type="button" title="Install S700rx as an app: its own window and Dock icon, and it works offline">Install app</button></header>
   <div class="layout">
     <aside class="side">
       <section class="panel"><div class="cap">Project</div>
@@ -475,7 +482,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 116">v0.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 117">v0.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -3968,6 +3975,39 @@ document.addEventListener("animationend", (e) => e.target.classList?.remove("rol
 try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/claude\.ai$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 </script>
 <script>
+// Install offer: an Install app button when the browser offers it, and a bar when the page is opened with #install (the link on opt-fx.com).
+(function () {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ua = navigator.userAgent, safari = /Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua), firefox = /Firefox\//.test(ua);
+  const btn = document.getElementById('installBtn'), bar = document.getElementById('installBar'), barBtn = document.getElementById('installBarBtn'), hint = document.getElementById('installHint');
+  const intro = 'Its own window and Dock icon, and it opens without a connection.', safariHint = 'In Safari, choose File > Add to Dock.';
+  const wanted = location.hash === '#install' && !standalone;
+  let deferred = null;
+  const hideAll = () => { btn.classList.remove('show'); bar.classList.remove('show'); };
+  const install = async () => {
+    if (deferred) { deferred.prompt(); window.earlyInstall = null; const { outcome } = await deferred.userChoice; deferred = null; btn.classList.remove('show'); if (outcome === 'accepted') hideAll(); }
+    else if (safari) { hint.textContent = safariHint; bar.classList.add('show'); barBtn.style.display = 'none'; }
+  };
+  btn.addEventListener('click', install); barBtn.addEventListener('click', install);
+  document.getElementById('installBarNo').addEventListener('click', () => { bar.classList.remove('show'); if (location.hash === '#install') history.replaceState(null, '', location.pathname + location.search); });
+  const offer = (e) => { deferred = e; btn.classList.add('show'); barBtn.style.display = ''; hint.textContent = intro; if (wanted) bar.classList.add('show'); };
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer(e); });
+  if (window.earlyInstall) offer(window.earlyInstall);
+  addEventListener('appinstalled', hideAll);
+  if (!standalone && safari) { btn.classList.add('show'); if (wanted) { hint.textContent = safariHint; barBtn.style.display = 'none'; bar.classList.add('show'); } }
+  if (wanted && !safari) setTimeout(async () => {
+    if (deferred) return;
+    let installed = false;
+    try { installed = !!(navigator.getInstalledRelatedApps && (await navigator.getInstalledRelatedApps()).length); } catch (e) {}
+    if (deferred) return;
+    hint.textContent = firefox ? 'Firefox can\u2019t install apps, or use Web MIDI. Open this page in Chrome or Edge.'
+      : installed ? 'It\u2019s already installed on this computer: open S700rx from your Dock, Launchpad or Start menu.'
+      : 'If it\u2019s already installed, open it from your Dock or Launchpad. Otherwise use the install icon at the right of the address bar.';
+    barBtn.style.display = 'none'; bar.classList.add('show');
+  }, 2500);
+})();
+</script>
+<script>
 // "A new version is ready" bar. The installed app opens instantly from its saved copy; a few seconds later this checks
 // the site for a newer build. If there is one it saves it (so Reload shows it at once) and offers Reload or Later.
 (function () {
@@ -4018,7 +4058,7 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
   {
-    "build": 114,
+    "build": 116,
     "version": "v0.2",
     "date": "2026-12-11",
     "items": [
