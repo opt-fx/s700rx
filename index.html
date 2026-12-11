@@ -482,7 +482,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 117">v0.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 118">v0.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -4005,6 +4005,18 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
       : 'If it\u2019s already installed, open it from your Dock or Launchpad. Otherwise use the install icon at the right of the address bar.';
     barBtn.style.display = 'none'; bar.classList.add('show');
   }, 2500);
+  // First launch of the installed app: a comfortable width (the page uses up to 1440 px), as tall as the screen allows.
+  try {
+    if (standalone && !localStorage.getItem('s700rx_window_sized')) {
+      localStorage.setItem('s700rx_window_sized', '1');
+      addEventListener('load', () => setTimeout(() => {
+        const frameW = outerWidth - innerWidth;
+        const w = Math.min(screen.availWidth, 1440 + frameW);
+        const h = screen.availHeight - Math.max(0, screenY - (screen.availTop || 0)); // from the window's top edge to the bottom of the screen
+        if (Math.abs(w - outerWidth) > 10 || Math.abs(h - outerHeight) > 10) resizeTo(w, h);
+      }, 100));
+    }
+  } catch (e) {}
 })();
 </script>
 <script>
