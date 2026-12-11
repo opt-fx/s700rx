@@ -1,0 +1,37 @@
+{
+  "id": "/s700rx/",
+  "name": "S700rx",
+  "short_name": "S700rx",
+  "description": "Editor, programs and sample transfer for the Akai S700 and X7000 over MIDI. Unofficial community tool by OPT.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://opt-fx.com/s700rx/manifest.webmanifest"
+    }
+  ],
+  "background_color": "#17181b",
+  "theme_color": "#17181b",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

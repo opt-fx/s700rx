@@ -1,0 +1,45 @@
+# S700rx
+
+A browser editor for the Akai S700 and X7000 samplers. It holds a set of sounds in slots, edits them, builds programs on a keyboard view, and can send them to the sampler, read them back, or record through the sampler over MIDI. It also reads old S700 Quick Disk images so earlier sounds can be brought in.
+
+**Status: first release (v0.2), tested on a real Akai S700 with the ASK70 board.** Connecting, reading and sending sounds and settings (including a 9,775-word sample and several slots), programs and key ranges, live edit, the pitch ceiling, Poly/Mono and the MIDI modes (including Multi program) have all been tried on hardware. **Not yet tried on hardware:** disk images written by the app (the disk reader is checked against real disk images), recording through the sampler, and audio-trigger notes. Please report what you find.
+
+## Quick start
+
+1. Open the page in **Chrome or Edge**, which have Web MIDI (needed for a real sampler). It also works as an installed app (use the install button in the address bar) and then opens offline.
+2. Drop WAV or AIFF files (or old `.qd` disk images) onto the page, or use **Import sounds**. Each fills the next free slot.
+3. Press **Demo unit** to try sending and reading with a simulated sampler, or **Connect** and choose the MIDI ports for a real one.
+
+## What it does
+
+- **Slots.** Six slots (sixteen with the ASK70 option, tick it under Setup). One sound per slot, as on the sampler.
+- **Sample.** Name, waveform with draggable Start, Loop and End, mode (one shot, looping, alternating, drum), rate, reversed, and the sampler's own settings as knobs: filter, release, level, LFO, fine tune and velocity amounts. The sampler's limit is shown: a sample holds at most 32,752 words, so the time depends on the rate (about 0.83 s at the top rate, over 8 s at the lowest).
+- **Waveform tools**, as in S612 transfer. Drag a marker to move it, drag anywhere else to select, scroll the wheel to zoom (Shift+wheel moves along, or drag the strip under the wave). Trim, Cut, Crop, Silence, Louder and Quieter, Normalise, Invert, and fades shaped with the round knobs below the wave (linear, fast or slow curve). The tools act on the selection, or on the whole sound when nothing is selected. Undo (also Ctrl+Z) and Space to play.
+- **Programs.** One program in view at a time on a keyboard you can click to hear (optionally on the sampler too), with a coloured strip for each sample's key range. Drag a zone to move it or its ends to resize it, set transpose and constant pitch, and set the audio trigger note. Drag a sample onto a key, or onto another program's button to put it there. A program is every sample with a key range in it.
+- **Program maker.** Drum kit (one key each), pitched zone, or automatic mapping by pitch or in even steps.
+- **Projects.** Save every slot, its sound, settings and key ranges as one `.s700rx` file and open it later.
+- **ON SAMPLER / ON COMPUTER.** Every slot says where its sound lives: ON SAMPLER when this computer's copy (sound and settings) matches what was last sent to, or read from, the sampler in this session; ON COMPUTER otherwise, including after any edit. It is a record of the last exchange, not a live check, so a change made on the sampler's own front panel is not noticed.
+- **Sampler (MIDI).** Send a slot, read a slot, send or read all, using the sample dump and the sampler's parameter messages. Read what you recorded on the unit, edit it here, send it back, or export it as WAV. An optional Live edit sends changes to settings, key ranges and markers as you make them.
+- **Record.** A small panel on the left: pick a slot to play, set a count-in, and play its sound into the sampler's input. The panel shows the bandwidth setting to use on the S700. Arm the unit yourself during the count-in (MIDI is not assumed to be able to). Then read the slot back, which checks the level, trigger timing and how closely it follows what was played. It reads into the first empty slot by default so nothing is overwritten.
+- **Export.** Save a slot's sound as a WAV, or every slot at once as a zip of WAVs. Looping sounds carry their loop points and root note.
+
+## MIDI interface
+
+Reading sounds works on any MIDI interface. **Sending a long sound needs an interface that passes a long System Exclusive message unbroken.** A sampler needs the whole sound in one message, and some USB-to-MIDI paths drop data after about 1 KB (one sequencer's USB-to-MIDI path did, a Midihub did not). The page checks that the sampler acknowledged every block, and says so if it did not. If your interface loses long messages, short sounds (about 8 blocks, roughly 330 words) still send, or write a disk image for a Gotek instead.
+
+## MIDI mode and Multi program
+
+Under Setup and the Sampler panel you can set the sampler's MIDI mode from the page (all nine modes in the manual), choose which channel the page plays notes on, and make the sampler ignore Program Change. In **Multi program** mode each MIDI channel plays its own program (channel 1 plays P1, channel 2 plays P2, and so on); the sampler must be on P1 for this to work, and the page selects P1 for you. The page names notes with middle C as C3 (Akai) unless you change it under Setup. Changing the mode writes the sampler's global settings, so check your own settings first. The Poly/Mono switch sends the standard MIDI messages.
+
+## Notes
+
+- The S700 reads one sample per disk side. S700rx works with slots and projects instead, and does not aim to replace the sampler's disk handling. Writing a disk image from a slot is possible but untested on a real unit.
+- Sending a sound takes time over MIDI: about 13 seconds for 20,000 words.
+- Nothing is stored between visits. Use **Save project** before closing the tab.
+- Recording needs the sampler armed by hand during the count-in.
+
+## Credits and licence
+
+Built by OPT. Released under the GNU General Public License v3 (see `LICENSE`).
+
+The MIDI message layout was worked out with the help of the description in the MIT-licensed Axs7 project by rogerkl; the code here is written from scratch. The sample transfer handshake and the global settings message were checked against the source of Harald Plontke's X7000 program for the Atari ST (his site allows free use of that source and asks for a copyright notice: © Harald Plontke). No code was copied. The AKWF browser loads single-cycle waveforms from the Adventure Kid Waveforms collection (AKWF-FREE, CC0, by Kristoffer Ekstrand / Adventure Kid); none are bundled, they are fetched on demand. Akai, S700 and X7000 are trademarks of their owners; this project is not affiliated with them.
