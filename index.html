@@ -484,7 +484,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 121">v0.2.1</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 122">v0.3</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -920,6 +920,108 @@ function knob(host, opts) {
   }, el: w };
 }
 
+// src/qd612.js
+var WORDS = 32256;
+var SETTINGS = 32;
+var SYNC_CELLS2 = Array.from({ length: 8 }, () => "0100101010010001").join("");
+var bitString = (d) => {
+  const a = new Array(d.length);
+  for (let i = 0; i < d.length; i++) a[i] = d[i].toString(2).padStart(8, "0");
+  return a.join("");
+};
+function importQD(src2) {
+  const bits = bitString(src2);
+  const run2 = bits.indexOf(SYNC_CELLS2, 512 * 8);
+  if (run2 < 0) throw new Error("not an S612 image: no sample sync found");
+  let end = run2 + SYNC_CELLS2.length;
+  while (bits.startsWith("0100101010010001", end)) end += 16;
+  const p = (run2 + 1) % 2;
+  let D = "";
+  {
+    const a = [];
+    for (let i = p; i < bits.length; i += 2) a.push(bits[i]);
+    D = a.join("");
+  }
+  const se = Math.ceil((end - p) / 2), nb = (i) => parseInt(D.substr(i, 4), 2);
+  const rawAt = (i) => nb(i) | nb(i + 4) << 4 | nb(i + 8) << 8 | nb(i + 12) << 12;
+  const rough = (w0) => {
+    let s = 0, last = rawAt(w0 + 16 * 2e3);
+    for (let k = 1; k < 1200; k++) {
+      const v = rawAt(w0 + 16 * (2e3 + k));
+      s += Math.abs(v - last);
+      last = v;
+    }
+    return s;
+  };
+  try {
+    return importOffbeat(D, se, rawAt, rough);
+  } catch {
+  }
+  let best = null;
+  for (let w = se + 230; w < se + 330; w++) {
+    if (w + WORDS * 16 + 16 > D.length) break;
+    for (const trail of [2, 0]) {
+      const bs = w - 268;
+      let rs = "";
+      for (let j = 66; j >= 0; j--) rs += D.substr(bs + 4 * j, 4);
+      if (rs.substr(260 - trail, 8) !== "10100101") continue;
+      const r = rough(w);
+      if (!best || r < best.r) best = { w, trail, rs, r };
+    }
+  }
+  if (!best) return importOffbeat(D, se, rawAt, rough);
+  const o = 4 - best.trail, settings = new Uint8Array(SETTINGS);
+  for (let i = 0; i < SETTINGS; i++) settings[SETTINGS - 1 - i] = parseInt(best.rs.substr(o + 8 * i, 8), 2);
+  if (settings[26] !== settings[2] || settings[27] !== settings[3]) {
+    try {
+      return importOffbeat(D, se, rawAt, rough);
+    } catch {
+    }
+  }
+  const sh = best.trail ? 2 : 0;
+  const words = new Uint16Array(WORDS);
+  for (let i = 0; i < WORDS; i++) {
+    const v = rawAt(best.w + 16 * i) >> sh;
+    words[i] = v > 4095 ? i ? words[i - 1] : 2040 : v;
+  }
+  return { words, settings };
+}
+function importOffbeat(D, se, rawAt, rough) {
+  let settings = null, best = null;
+  const cands = [];
+  for (let d = -24; d <= 24; d++) for (let o = 0; o <= 4; o++) {
+    let rs = "";
+    for (let j = 66; j >= 0; j--) rs += D.substr(se + d + 4 * j, 4);
+    const st = new Uint8Array(SETTINGS);
+    for (let i = 0; i < SETTINGS; i++) st[SETTINGS - 1 - i] = parseInt(rs.substr(o + 8 * i, 8), 2);
+    const w = se + d + 268;
+    if (w + WORDS * 16 + 16 > D.length) continue;
+    const m = rs.substr(256 + o, 8);
+    let h = 0;
+    for (let k = 0; k < 8; k++) if (m[k] !== "10100101"[k]) h++;
+    if (!(st[25] >= 130 && ((st[1] << 8 | st[0]) + (st[3] << 8 | st[2]) === (st[25] - 1 << 8 | 255) || h === 0 && !(st[7] | st[8] | st[9] | st[10]) && st[12] === 255))) continue;
+    cands.push({ w, r: rough(w), st, h: h * 100 + Math.abs(d) * 5 + o });
+  }
+  const floor = Math.min(...cands.map((c) => c.r));
+  for (const c of cands) if (c.r <= floor * 1.05 + 50 && (!best || c.h < best.h)) best = c;
+  if (best) settings = best.st;
+  if (!settings) throw new Error("this does not look like an S612 sound: no settings block that adds up (it may be an image from another machine)");
+  const raw = new Uint16Array(WORDS);
+  let low = 0;
+  for (let i = 0; i < WORDS; i++) {
+    raw[i] = rawAt(best.w + 16 * i);
+    if (i < WORDS - 1) low |= raw[i] & 7;
+  }
+  const sh = !(low & 1) && !(low & 2) && !(low & 4) ? 3 : !(low & 1) && !(low & 2) ? 2 : !(low & 1) ? 1 : 0;
+  const words = new Uint16Array(WORDS);
+  for (let i = 0; i < WORDS; i++) {
+    const v = raw[i] >> sh;
+    words[i] = v > 4095 ? i ? words[i - 1] : 2040 : v;
+  }
+  if (settings[11] > settings[25] && !((settings[5] | settings[6]) & 32)) settings[11] = Math.max(130, settings[25] - 1 - settings[13]);
+  return { words, settings };
+}
+
 // src/model.js
 var MAX_WORDS = 32752;
 var MIN_CODE = 36;
@@ -956,6 +1058,22 @@ function makeSlot(o = {}) {
 }
 function slotFromDisk(d, name) {
   return makeSlot({ ...d, name });
+}
+var S612_CODE = 72;
+var S612_REST = 2040;
+function slotFromS612(img, name) {
+  const st = img.settings, samples = new Int16Array(DISK_SAMPLES);
+  for (let i = 0; i < img.words.length; i++) samples[i] = Math.max(-2048, Math.min(2047, img.words[i] - S612_REST));
+  const page = (x) => Math.max(0, Math.min(img.words.length, (x - 130) * 256)), back = !!((st[5] | st[6]) & 32) || st[11] > st[25];
+  let start = page(Math.min(st[11], st[25])), end = page(Math.max(st[11], st[25]));
+  if (end <= start) {
+    start = 0;
+    end = img.words.length;
+  }
+  const loopAt = (st[1] << 8 | st[0]) - 33280, mode2 = st[4], loop = loopAt >= 0 && loopAt < img.words.length ? loopAt : start;
+  const p = emptyProgram();
+  Object.assign(p, { low: 24, high: 120 });
+  return makeSlot({ name, samples, scan: mode2 === 3 ? 2 : mode2 === 1 ? 4 : 1, start, end, loop, reversed: back, bandwidth: S612_CODE, recordPitch: 60, programs: [p, ...Array.from({ length: 31 }, emptyProgram)] });
 }
 var hasSound = (s) => s && s.end > s.start;
 function blockOf(s) {
@@ -3124,7 +3242,19 @@ async function loadFiles(files) {
       if (ext === "qd" || ext === "img" || ext === "bin") {
         const d = readS700(bytes);
         if (!d) {
-          log(`${name}: not an S700 disk (S612 and other QD disks are not handled here)`);
+          let img = null;
+          try {
+            img = importQD(bytes);
+          } catch {
+          }
+          if (!img) {
+            log(`${name}: not an S700 or S612 disk image`);
+            continue;
+          }
+          const sl = slotFromS612(img, baseName(name));
+          state.slots[at] = sl;
+          state.sel = at;
+          log(`${name} \u2192 slot S${at + 1}: an S612 disk, ${sl.end - sl.start} words, ${SCAN[sl.scan]}. The disk holds no sample rate: it is set to ${Math.round(rateOf(sl.bandwidth))} Hz, so choose the Rate it was sampled at (changing it here changes pitch and length, not the words).`);
           continue;
         }
         state.slots[at] = slotFromDisk(d, baseName(name));
@@ -4109,6 +4239,14 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 122,
+    "version": "v0.3",
+    "date": "2026-12-12",
+    "items": [
+      "S612 disks now open: drop an S612 .qd (from a Gotek or the old library files) onto the page. The sound, Start and End, loop and mode come across. The disk holds no sample rate, so it starts at about 31 kHz: pick the Rate it was sampled at."
+    ]
+  },
   {
     "build": 121,
     "version": "v0.2.1",
