@@ -485,7 +485,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 124">v0.3.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 125">v0.3.3</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -1979,18 +1979,25 @@ async function readSlot(link2, slotNo, status = () => {
   }
   if (fields && !(fields.end > 0)) return null;
   const words = fields?.end ?? MAX_SAMPLES;
-  status(`asking slot ${slotNo + 1} for its sound\u2026`);
-  const got = link2.demo ? link2.receiveDump() : link2.receiveDumpEarly(Math.ceil(words / PER_BLOCK));
-  got.catch(() => {
-  });
-  link2.send(dumpRequest(slotNo));
-  let msg;
-  try {
-    msg = await got;
-  } catch {
-    return null;
+  const gaps = link2.demo ? [0] : link2.ackGap !== void 0 ? [link2.ackGap] : [45, 100];
+  let msg = null, d = null;
+  for (const [i, gap] of gaps.entries()) {
+    status(`asking slot ${slotNo + 1} for its sound\u2026${i ? " (again, more slowly)" : ""}`);
+    const got = link2.demo ? link2.receiveDump() : link2.receiveDumpEarly(Math.ceil(words / PER_BLOCK), { gapMs: gap, startMs: link2.ackGap === void 0 ? 200 : 0 });
+    got.catch(() => {
+    });
+    link2.send(dumpRequest(slotNo));
+    msg = null;
+    d = null;
+    try {
+      msg = await got;
+      d = parseDump(msg);
+    } catch {
+    }
+    if (d && d.words && d.ok) break;
+    if (i < gaps.length - 1) await sleep(1500);
   }
-  const d = parseDump(msg);
+  if (!msg || !d) return null;
   if (!d.words) {
     if (msg.length >= HEADER) throw new Error("the sampler sent only the header of its sound (the acknowledgements did not reach it in time)");
     return null;
@@ -4321,6 +4328,14 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 125,
+    "version": "v0.3.3",
+    "date": "2026-12-12",
+    "items": [
+      "Reading a slot from the sampler is about twice as fast: the acknowledgements go out 45 ms apart instead of 100 ms (a full 32,000 word sound takes about 25 s instead of 55 s). If that read fails or the sound does not check out, the app reads it again at the slower speed that was measured to work."
+    ]
+  },
   {
     "build": 124,
     "version": "v0.3.2",
