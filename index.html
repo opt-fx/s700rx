@@ -485,7 +485,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 128">v0.3.6</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 129">v0.3.7</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -2640,14 +2640,14 @@ $("eCrunch").onclick = () => {
     setStatus("Already at the lowest rates: Crunch needs a rate of about 7.9 kHz or more (twelve steps above the lowest).");
     return;
   }
-  const was = Math.round(rateOf(s.bandwidth));
+  const was = Math.round(rateOf(s.bandwidth)), topWas = noteName(topKey(s.bandwidth, s.recordPitch));
   pushUndo(s);
   const how = crunch(s);
   dataDirty.add(s);
   sel = null;
   fitView();
   refresh();
-  setStatus(`Crunched \xBD: ${was} Hz to ${Math.round(rateOf(s.bandwidth))} Hz, ${s.end} words (${how === "original" ? "re-cut from your original" : "cut down from the words, top octave lost"}). Undo brings it back.`);
+  setStatus(`Crunched \xBD: ${was} Hz to ${Math.round(rateOf(s.bandwidth))} Hz, ${s.end} words (${how === "original" ? "re-cut from your original" : "cut down from the words, top octave lost"}). The pitch at the root key (${noteName(s.recordPitch)}) is unchanged; the highest key with the right pitch moved up from about ${topWas} to ${noteName(topKey(s.bandwidth, s.recordPitch))}. Undo brings it back.`);
 };
 $("eNorm").onclick = () => edit((s, a, b) => normalise(s, a, b), true);
 $("eInv").onclick = () => edit((s, a, b) => invert(s, a, b), true);
@@ -3595,7 +3595,19 @@ $("wPrev").onclick = () => {
 $("wNote").onchange = () => pvQueue();
 $("wRate").addEventListener("input", drawGen);
 $("wRate").addEventListener("change", drawGen);
+{
+  let f = null;
+  try {
+    f = localStorage.getItem("s700rxCyclesOpen");
+  } catch {
+  }
+  if (f === "0") $("cycles").open = false;
+}
 $("cycles").addEventListener("toggle", () => {
+  try {
+    localStorage.setItem("s700rxCyclesOpen", $("cycles").open ? "1" : "0");
+  } catch {
+  }
   if (!$("cycles").open) pvStop();
 });
 $("gPreset").onchange = () => {
@@ -4357,6 +4369,15 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 129,
+    "version": "v0.3.7",
+    "date": "2026-12-12",
+    "items": [
+      "The single cycle waves area remembers whether you left it folded or open, and starts that way next time.",
+      "Crunch ½ now says the pitch at the root key is unchanged, and where the highest key with the right pitch moved to (it goes up an octave)."
+    ]
+  },
   {
     "build": 128,
     "version": "v0.3.6",
