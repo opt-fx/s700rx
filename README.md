@@ -2,7 +2,7 @@
 
 A browser editor for the Akai S700 and X7000 samplers. It holds a set of sounds in slots, edits them, builds programs on a keyboard view, and can send them to the sampler, read them back, or record through the sampler over MIDI. It also reads Quick Disk images from an S700 or an S612 (as saved by a Gotek or HxC, or the old library files) so earlier sounds can be brought in.
 
-**Status: first release (now v0.3.5), tested on a real Akai S700 with the ASK70 board.** Connecting, reading and sending sounds and settings (including a 9,775-word sample and several slots), programs and key ranges, live edit, the pitch ceiling, Poly/Mono and the MIDI modes (including Multi program) have all been tried on hardware. **Not yet tried on hardware:** disk images written by the app (the disk reader is checked against real disk images), recording through the sampler, and audio-trigger notes. Please report what you find.
+**Status: first release (now v0.3.6), tested on a real Akai S700 with the ASK70 board.** Connecting, reading and sending sounds and settings (including a 9,775-word sample and several slots), programs and key ranges, live edit, the pitch ceiling, Poly/Mono and the MIDI modes (including Multi program) have all been tried on hardware. **Not yet tried on hardware:** disk images written by the app (the disk reader is checked against real disk images), recording through the sampler, and audio-trigger notes. Please report what you find.
 
 ## Quick start
 

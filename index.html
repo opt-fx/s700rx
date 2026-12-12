@@ -339,6 +339,8 @@ select option { color-scheme: dark; }
 /* settings sent by Live edit, sound not yet: amber */
 .sync.part { background:#a8741f; color:#fbf3df; border:0; } .cap .sync.part { background:#c58b2a; color:#1c1306; }
 
+.notech { display:flex; align-items:center; gap:8px; margin:8px 0 2px; } .notech label { margin:0; }
+
 </style>
 </head>
 <body>
@@ -367,8 +369,6 @@ select option { color-scheme: dark; }
           <label for="out">Out</label><select id="out"></select>
           <label for="inp">In</label><select id="inp"></select>
           <label for="ch">Channel</label><select id="ch"></select>
-          <label id="vlab" title="The sampler's MIDI voice mode">Voices</label><select id="vmode" hidden title="Sends the standard MIDI Poly On or Mono On message on the channel above. The sampler's own MIDI button sets the same thing; it is not stored with sounds or programs."><option value="poly">Poly</option><option value="mono">Mono</option></select><div class="seg" id="vseg" role="group" aria-label="Voices"><button type="button" data-v="poly" class="on">Poly</button><button type="button" data-v="mono">Mono</button></div>
-          <label for="noteCh" title="The channel for notes the app plays on the sampler (Keyboard also plays the sampler). Auto follows the selected program when the unit is in Multi program, and the Channel above otherwise.">Notes</label><select id="noteCh"><option value="auto">Auto</option></select>
           <label for="unitMode" title="Sets the sampler's own MIDI mode (the MIDI button and CONTROL knob on the unit do the same). The app first selects P1, reads the unit's settings, changes only the mode, sends them back and reads again to check.">MIDI mode</label><select id="unitMode"><option value="">Choose…</option></select>
         </div>
         <p class="note" id="modeNote">Unit MIDI mode: not read yet.</p>
@@ -385,7 +385,6 @@ select option { color-scheme: dark; }
         </div>
         <label class="check" title="While connected, changes to settings, key ranges, trigger notes, start, end and loop are sent to the sampler as you make them. Changes to the sound itself (crop, fades and so on) still need Send slot."><input id="live" type="checkbox"> Live edit settings</label>
         <label class="check" id="pcOffRow" hidden title="Sets the sampler's own Prog change setting to off, so it ignores Program Change messages from sequencers (in Multi program a Program Change can upset which channel plays which program). The app first selects P1. Shown only in Multi program. Leaving Multi from the MIDI mode selector turns Program Change back on."><input id="pcOff" type="checkbox"> Sampler ignores Program Change</label>
-        <label class="check" title="Clicking the keyboard in Programs also sends the note to the sampler"><input id="midiAud" type="checkbox"> Keyboard also plays the sampler</label>
         <p class="note" id="midiNote">A full sound takes about 13 s to send (MIDI speed).</p>
       </section>
       <section class="panel"><div class="cap">Record</div>
@@ -480,12 +479,13 @@ select option { color-scheme: dark; }
         </div>
         <div id="pager" class="pager"></div>
         <div id="board" class="board"></div>
+        <div class="notech"><label for="noteCh" title="The channel for notes the app plays on the sampler (the on-screen keyboard plays the sampler whenever it is connected). Auto follows the selected program when the unit is in Multi program, and the Channel above otherwise.">Play on channel</label><select id="noteCh"><option value="auto">Auto</option></select></div>
         <p class="hint">A program is every sample with a key range in it. Pick a program above to work on it. Drag a sample from the list onto the keyboard, onto the key where it should sit (or onto a program button, around its own pitch). Drag a zone to move it, or its ends to resize it. Drag a sample's line under the keyboard onto another program button to copy it there (Shift moves it).</p>
       </section>
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 127">v0.3.5</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 128">v0.3.6</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -2934,9 +2934,9 @@ function keyDown(q, key, id) {
     srcs.push({ n, loops: n.loop });
   }
   const nch = noteChannel();
-  if ($("midiAud").checked && link.connected) setStatus(`Keyboard: note ${key} sent on MIDI channel ${nch + 1}.`);
+  if (link.connected) setStatus(`Keyboard: note ${key} sent on MIDI channel ${nch + 1}.`);
   held.set(id, { key, srcs, nch });
-  if ($("midiAud").checked && link.connected) link.send([144 | nch, key, 100]);
+  if (link.connected) link.send([144 | nch, key, 100]);
 }
 function keyUp(id) {
   const h = held.get(id);
@@ -2948,7 +2948,7 @@ function keyUp(id) {
     } catch {
     }
   }
-  if ($("midiAud").checked && link.connected) link.send([128 | (h.nch ?? link.channel), h.key, 0]);
+  if (link.connected) link.send([128 | (h.nch ?? link.channel), h.key, 0]);
 }
 state.unit = null;
 var noteChannel = () => {
@@ -3029,12 +3029,15 @@ function renderProgs() {
   const rows = document.createElement("div");
   rows.className = "prows";
   board.append(tray, rows);
-  rows.append(programRow(state.prog));
+  const prow = programRow(state.prog);
+  rows.append(prow);
+  prow.querySelector(".kbwrap").after(noteRow);
 }
 var TONES = ["#a4705f", "#9a9650", "#5f9070", "#5b8aa0", "#7080b0", "#9a72a6", "#51b851", "#5151b8", "#b851b8", "#b85173", "#3c407b", "#51b8b8", "#51b881", "#95b851", "#7b3c44", "#b6a285"];
 var tone = (i) => TONES[i % TONES.length];
 var isBlack = (n) => [1, 3, 6, 8, 10].includes(n % 12);
 var SEMI = 100 / NKEYS;
+var noteRow = document.querySelector(".notech");
 function programRow(q) {
   const row = document.createElement("div");
   row.className = "prow";
@@ -3855,24 +3858,6 @@ ch.onchange = () => {
   link.channel = +ch.value;
   autoMode();
 };
-$("vseg").onclick = (e) => {
-  const b = e.target.closest("button[data-v]");
-  if (!b) return;
-  $("vmode").value = b.dataset.v;
-  $("vmode").onchange();
-};
-$("vmode").onchange = () => {
-  const mono = $("vmode").value === "mono";
-  for (const b of $("vseg").children) b.classList.toggle("on", b.dataset.v === $("vmode").value);
-  if (!link.connected) {
-    setStatus("Connect first: Poly or Mono is sent to the sampler when you choose it.");
-    return;
-  }
-  link.send([176 | link.channel, mono ? 126 : 127, 0]);
-  log(`Voices: sent ${mono ? "Mono On" : "Poly On"} on channel ${link.channel + 1}`);
-  setStatus(`${mono ? "Mono" : "Poly"} sent.`);
-  autoMode();
-};
 var setStatus = (t) => {
   $("midiNote").textContent = t;
 };
@@ -4372,6 +4357,15 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 128,
+    "version": "v0.3.6",
+    "date": "2026-12-12",
+    "items": [
+      "The Voices Poly/Mono buttons are gone: the MIDI mode selector sets Poly, Mono and Special mono (with Omni or Multi program) and reads back what the unit took, so the buttons were a second, blind way to do the same thing.",
+      "The channel the keyboard plays on (Auto or 1 to 16) now sits under the program keyboard instead of in the Sampler panel, and the on-screen keyboard always plays the sampler when connected (the tick box is gone)."
+    ]
+  },
   {
     "build": 127,
     "version": "v0.3.5",
