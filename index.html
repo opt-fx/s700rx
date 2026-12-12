@@ -358,6 +358,7 @@ select option { color-scheme: dark; }
           <button id="saveWav" title="Save the selected slot's sound (start to end) as a WAV file">Export WAV</button>
           <button id="saveQd" title="Experimental: save the selected slot as an S700 disk image (.qd), with its settings and programs, for a Gotek or a disk. One disk side holds one sound. Not yet tried on a real S700.">Export disk (.qd)</button>
           <button id="saveQdAll" title="Experimental: save every slot as its own .qd disk image, all in one .zip. Not yet tried on a real S700.">Export disks (zip)</button>
+          <button id="dupSlot" title="Copy the selected slot (sound, settings, key ranges and your original audio, if it still has it) into the next free slot. The copy is not on the sampler until you send it.">Duplicate</button>
           <button id="clearSlot" title="Empty the selected slot">Clear slot</button>
         </div>
         <input id="fileAny" type="file" accept=".qd,.img,.bin,.wav,.aif,.aiff" multiple hidden>
@@ -424,7 +425,8 @@ select option { color-scheme: dark; }
           <button id="eUp" title="Raise the level of the selection (or the whole sound) by 2 dB, never beyond full scale">Louder</button>
           <button id="eDown" title="Lower the level of the selection (or the whole sound) by 2 dB">Quieter</button>
           <button id="eNorm" title="Scale the selection (or the whole sound) so its loudest point uses the full range">Normalise</button>
-          <button id="eCrunch" title="The S700's own Resample at 1/2 ('Crunch'): half as many words at half the rate, so the pitch and length stay the same, the top octave is lost, and the key where the pitch repeats moves up an octave. Undo brings it back.">Crunch ½</button>
+          <button id="eCrunch" title="The S700's own Resample at 1/2 ('Crunch'), done the way the sampler does it: each pair of neighbouring words is averaged, giving half as many words at half the rate. The pitch and length stay the same, the top octave is lost (and partly folds back as the gritty sound these samplers are known for), and the key where the pitch repeats moves up an octave. Undo brings it back.">Crunch ½</button>
+          <button id="eRecut" title="The clean version: cut your original audio again at half the rate, low-passed so nothing folds back. Only for a sound that still has its original (made or imported in this session and not edited). Undo brings it back.">Re-cut ½</button>
           <button id="eInv" title="Flip the polarity of the selection (or the whole sound)">Invert</button>
           <button id="eUndo" title="Undo the last change: an edit, a fade or a marker move (Ctrl+Z)">Undo</button>
         </div>
@@ -485,7 +487,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 129">v0.3.7</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 130">v0.3.8</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -1250,19 +1252,21 @@ function slotFromWave(shape, n, code, name, opts = {}) {
 function crunch(s) {
   const code = s.bandwidth - 12;
   if (code < MIN_CODE) return false;
-  if (hasSource(s)) {
-    recut(s, code);
-    return "original";
-  }
-  const from = rateOf(s.bandwidth), n = Math.min(s.samples.length, Math.max(s.end, s.loop + 1)), r = resample(Float32Array.from(s.samples.subarray(0, n)), from, rateOf(code)), out = new Int16Array(DISK_SAMPLES), m = Math.min(r.length, MAX_WORDS);
-  for (let i = 0; i < m; i++) out[i] = clip12(r[i]);
-  const k = rateOf(code) / from, end = Math.max(2, Math.min(m, Math.round(s.end * k))), start = Math.max(0, Math.min(end - 1, Math.round(s.start * k))), loop = Math.max(start, Math.min(end - 1, Math.round(s.loop * k)));
+  const a = s.samples, out = new Int16Array(a.length);
+  for (let i = 0, h = a.length >> 1; i < h; i++) out[i] = a[2 * i] + a[2 * i + 1] >> 1;
+  const end = Math.max(2, s.end >> 1), start = Math.max(0, Math.min(end - 1, s.start >> 1)), loop = Math.max(start, Math.min(end - 1, s.loop >> 1));
   s.samples = out;
   s.bandwidth = code;
   s.start = start;
   s.end = end;
   s.loop = loop;
   return "words";
+}
+function recutHalf(s) {
+  const code = s.bandwidth - 12;
+  if (code < MIN_CODE || !hasSource(s)) return false;
+  recut(s, code);
+  return "original";
 }
 function slotFromAudio(mono, rate2, name) {
   let code = MAX_CODE;
@@ -2451,6 +2455,7 @@ var hasSel = () => !!(sel && Math.abs(sel.b - sel.a) >= 2);
 function toolState() {
   const s = cur(), on = hasSound(s);
   for (const id of ["eTrim", "eCrop", "eSil", "eUp", "eDown", "eNorm", "eInv", "eCrunch", "fadeIn", "fadeOut"]) $(id).disabled = !on;
+  $("eRecut").disabled = !on || !hasSource(s);
   $("eCut").disabled = !on || !hasSel();
   $("eUndo").disabled = !(s && undos.get(s)?.length);
 }
@@ -2605,6 +2610,8 @@ function setField(k, v) {
 var undos = /* @__PURE__ */ new WeakMap();
 var dataDirty = /* @__PURE__ */ new WeakSet();
 function pushUndo(s) {
+  const r = onUnit.get(s);
+  if (r) r.part = false;
   const u = undos.get(s) || [];
   u.push(snapshot(s));
   if (u.length > 20) u.shift();
@@ -2640,14 +2647,34 @@ $("eCrunch").onclick = () => {
     setStatus("Already at the lowest rates: Crunch needs a rate of about 7.9 kHz or more (twelve steps above the lowest).");
     return;
   }
-  const was = Math.round(rateOf(s.bandwidth)), topWas = noteName(topKey(s.bandwidth, s.recordPitch));
+  const was = Math.round(rateOf(s.bandwidth)), topWas = noteName(topKey(s.bandwidth, s.recordPitch)), short = s.end < 400;
   pushUndo(s);
-  const how = crunch(s);
+  crunch(s);
   dataDirty.add(s);
   sel = null;
   fitView();
   refresh();
-  setStatus(`Crunched \xBD: ${was} Hz to ${Math.round(rateOf(s.bandwidth))} Hz, ${s.end} words (${how === "original" ? "re-cut from your original" : "cut down from the words, top octave lost"}). The pitch at the root key (${noteName(s.recordPitch)}) is unchanged; the highest key with the right pitch moved up from about ${topWas} to ${noteName(topKey(s.bandwidth, s.recordPitch))}. Undo brings it back.`);
+  setStatus(`Crunched \xBD the way the sampler does it (each pair of words averaged): ${was} Hz to ${Math.round(rateOf(s.bandwidth))} Hz, ${s.end} words. The pitch at the root key (${noteName(s.recordPitch)}) is unchanged; the highest key with the right pitch moved up from about ${topWas} to ${noteName(topKey(s.bandwidth, s.recordPitch))}.${short ? " (The sampler itself ignores sounds under 400 words.)" : ""} Undo brings it back.`);
+};
+$("eRecut").onclick = () => {
+  const s = cur();
+  if (!hasSound(s)) return;
+  if (!hasSource(s)) {
+    setStatus("Re-cut needs the original audio, which this sound no longer has (it was read from the sampler or a disk, or edited). Use Crunch \xBD instead.");
+    return;
+  }
+  if (s.bandwidth - 12 < 36) {
+    setStatus("Already at the lowest rates: needs a rate of about 7.9 kHz or more.");
+    return;
+  }
+  const was = Math.round(rateOf(s.bandwidth)), topWas = noteName(topKey(s.bandwidth, s.recordPitch));
+  pushUndo(s);
+  recutHalf(s);
+  dataDirty.add(s);
+  sel = null;
+  fitView();
+  refresh();
+  setStatus(`Re-cut at half the rate from your original, low-passed so nothing folds back: ${was} Hz to ${Math.round(rateOf(s.bandwidth))} Hz, ${s.end} words. The highest key with the right pitch moved up from about ${topWas} to ${noteName(topKey(s.bandwidth, s.recordPitch))}. Undo brings it back.`);
 };
 $("eNorm").onclick = () => edit((s, a, b) => normalise(s, a, b), true);
 $("eInv").onclick = () => edit((s, a, b) => invert(s, a, b), true);
@@ -2659,6 +2686,10 @@ function undo() {
   restore(s, u.pop());
   sel = null;
   refresh();
+  const r = link.connected && onUnit.get(s), i = state.slots.indexOf(s);
+  if (r && r.data !== dataSig2(s)) setTimeout(() => {
+    if (cur() === s && onUnit.get(s)?.data !== dataSig2(s)) setStatus(`Undone here only: the sampler still holds the other version of S${i + 1}'s sound. Press Send slot to send this one.`);
+  }, 400);
 }
 var typingIn = (e) => {
   const t = e.target;
@@ -3836,6 +3867,29 @@ $("saveQdAll").onclick = () => {
   save(zip(files), "S700rx disks.zip", "application/zip");
   log(`exported ${files.length} disk image${files.length > 1 ? "s" : ""} (.qd) in S700rx disks.zip (experimental, untested on a real S700)`);
 };
+$("dupSlot").onclick = () => {
+  const s = cur();
+  if (!hasSound(s)) {
+    setStatus("Nothing to duplicate: the selected slot is empty.");
+    return;
+  }
+  const at = nextFree();
+  if (at < 0) {
+    log(`Duplicate: all ${state.slots.length} slots are full (clear one first${state.slots.length === 6 ? ", or tick ASK70" : ""})`);
+    setStatus("No free slot to copy into.");
+    return;
+  }
+  const from = state.sel, c = makeSlot({ ...s, samples: s.samples.slice(), lfo: { ...s.lfo }, vel: { ...s.vel }, programs: s.programs });
+  if (s.source) {
+    c.source = s.source;
+    c.cutSig = s.cutSig;
+  }
+  state.slots[at] = c;
+  state.sel = at;
+  log(`Duplicate: S${from + 1} ${s.name} copied to S${at + 1} (not on the sampler until you send it)`);
+  setStatus(`Copied to S${at + 1}.`);
+  renderAll();
+};
 $("clearSlot").onclick = () => {
   stopPlay();
   state.slots[state.sel] = null;
@@ -4369,6 +4423,17 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 130,
+    "version": "v0.3.8",
+    "date": "2026-12-12",
+    "items": [
+      "With Live edit on, the SETTINGS SENT label no longer sticks to the next edit: after a Crunch sent the new rate, a later edit such as Invert now shows ON COMPUTER, because the sound itself has changed and has not been sent.",
+      "After Undo, if the sampler holds a different version of the sound (you had already sent it), the status line says so and reminds you to press Send slot. Undo only ever changes the computer.",
+      "Crunch ½ now does exactly what the sampler\'s own Resample does: it averages each pair of neighbouring words (read from the ROM and checked word for word against a real S700), so it folds the top end back down and sounds gritty like the hardware. The clean, filtered version is now a separate Re-cut ½ button for sounds that still have their original audio.",
+      "New Duplicate button copies the selected slot, with its settings, key ranges and original audio, into the next free slot: handy for keeping an original before Crunch or other edits, or for layering two detuned copies."
+    ]
+  },
   {
     "build": 129,
     "version": "v0.3.7",
