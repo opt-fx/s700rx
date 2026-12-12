@@ -523,7 +523,7 @@ details.cycles[open] > summary::before { transform:rotate(90deg); }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><a class="kofi" href="https://github.com/opt-fx/s700rx#offline-use-a-computer-that-never-connects-to-the-internet" target="_blank" rel="noopener" title="The app is one file: download it from GitHub and open it offline">Offline copy</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 137">v0.4.5</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><a class="kofi" href="https://github.com/opt-fx/s700rx#offline-use-a-computer-that-never-connects-to-the-internet" target="_blank" rel="noopener" title="The app is one file: download it from GitHub and open it offline">Offline copy</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 138">v0.4.6</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -2863,7 +2863,7 @@ document.addEventListener("keydown", (e) => {
     undo();
   } else if (e.code === "Space" && !typing) {
     e.preventDefault();
-    if (!e.repeat) src ? $("stop").click() : $("play").click();
+    if (!e.repeat) src || relNode ? $("stop").click() : $("play").click();
   }
 });
 var mode = $("mode");
@@ -2940,7 +2940,7 @@ $("xfade").onclick = () => {
 var knobs = [];
 var KN = [
   ["OUT", "Filter", "filter", 0, 99, "Low pass filter cutoff"],
-  ["OUT", "Release", "release", 0, 99, "Release time after the key is let go"],
+  ["OUT", "Release", "release", 0, 99, "Release time after the key is let go (0 = none). In the browser, Stop and letting go of an on-screen key fade a looping sound out over roughly this time"],
   ["OUT", "Level", "loudness", 0, 99, "Loudness"],
   ["LFO", "Speed", "lfo.speed", 0, 99, "LFO speed"],
   ["LFO", "Depth", "lfo.depth", 0, 99, "LFO depth (pitch)"],
@@ -3006,6 +3006,23 @@ function syncControls() {
 }
 var ac = null;
 var src = null;
+var srcGain = null;
+var relNode = null;
+var relSeconds = (s) => (s.scan === 2 || s.scan === 4) && !s.reversed ? Math.max(0, +s.release || 0) * 0.05 : 0;
+function fadeOut(node, gain2, secs) {
+  const t = ac.currentTime;
+  try {
+    gain2.gain.cancelScheduledValues(t);
+    gain2.gain.setValueAtTime(gain2.gain.value, t);
+    gain2.gain.linearRampToValueAtTime(0, t + secs);
+    node.stop(t + secs + 0.02);
+  } catch {
+    try {
+      node.stop();
+    } catch {
+    }
+  }
+}
 var head = null;
 var headRaf = 0;
 var playing = null;
@@ -3013,6 +3030,11 @@ var playIdx = 0;
 var liveT = 0;
 var playSig = (s) => [s.start, s.loop, s.end, s.scan, s.reversed, s.bandwidth, dataSig2(s)].join("|");
 function stopPlay() {
+  try {
+    relNode?.stop();
+  } catch {
+  }
+  relNode = null;
   playing = null;
   clearTimeout(liveT);
   try {
@@ -3070,7 +3092,9 @@ function startSound(s, atWord = 0) {
   const lb = loopedBuffer(s, ac);
   src = ac.createBufferSource();
   src.buffer = lb.buf;
-  src.connect(ac.destination);
+  srcGain = ac.createGain();
+  src.connect(srcGain);
+  srcGain.connect(ac.destination);
   if (lb.loops) {
     src.loop = true;
     src.loopStart = lb.loopStart;
@@ -3106,7 +3130,30 @@ function followPlay() {
     startSound(s2, w);
   }, 40);
 }
-$("stop").onclick = stopPlay;
+$("stop").onclick = () => {
+  const s = playing?.s, secs = s ? relSeconds(s) : 0;
+  if (src && s && secs >= 0.03) {
+    try {
+      relNode?.stop();
+    } catch {
+    }
+    fadeOut(src, srcGain, secs);
+    const rn = relNode = src;
+    rn.onended = () => {
+      if (relNode === rn) relNode = null;
+    };
+    src = null;
+    playing = null;
+    clearTimeout(liveT);
+    cancelAnimationFrame(headRaf);
+    if (head) head.style.display = "none";
+    setStatus(`Releasing over about ${secs.toFixed(1)} s (the Release setting, approximate). Press Stop again to cut it.`);
+    return;
+  }
+  const cut = !!relNode && !src;
+  stopPlay();
+  if (cut) setStatus("Cut.");
+};
 state.prog = 0;
 var LOWK = 24;
 var HIGHK = 127;
@@ -3124,14 +3171,16 @@ function keyDown(q, key, id) {
     const lb = loopedBuffer(s, ac), n = ac.createBufferSource();
     n.buffer = lb.buf;
     n.playbackRate.value = p.constantPitch ? 1 : 2 ** ((key - s.recordPitch + p.transpose) / 12);
-    n.connect(ac.destination);
+    const g = ac.createGain();
+    n.connect(g);
+    g.connect(ac.destination);
     if (lb.loops) {
       n.loop = true;
       n.loopStart = lb.loopStart;
       n.loopEnd = lb.loopEnd;
     }
     n.start();
-    srcs.push({ n, loops: n.loop });
+    srcs.push({ n, g, loops: n.loop, secs: relSeconds(s) });
   }
   const nch = noteChannel();
   if (link.connected) setStatus(`Keyboard: note ${key} sent on MIDI channel ${nch + 1}.`);
@@ -3142,10 +3191,13 @@ function keyUp(id) {
   const h = held.get(id);
   if (!h) return;
   held.delete(id);
-  for (const { n, loops } of h.srcs) if (loops) {
-    try {
-      n.stop();
-    } catch {
+  for (const { n, g, loops, secs } of h.srcs) if (loops) {
+    if (secs >= 0.03) fadeOut(n, g, secs);
+    else {
+      try {
+        n.stop();
+      } catch {
+      }
     }
   }
   if (link.connected) link.send([128 | (h.nch ?? link.channel), h.key, 0]);
@@ -4670,6 +4722,14 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 138,
+    "version": "v0.4.6",
+    "date": "2026-12-13",
+    "items": [
+      "Release can now be heard in the browser. Stop, and letting go of a key on the on-screen keyboard, fade a looping or alternating sound out over its Release setting (0 = no release; the manual says only looping and alternating sounds have one). Press Stop again to cut it. The manual gives no times, so 99 is about 5 seconds: an approximation. One-shot sounds are cut as before."
+    ]
+  },
   {
     "build": 137,
     "version": "v0.4.5",
