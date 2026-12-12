@@ -485,7 +485,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 125">v0.3.3</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 126">v0.3.4</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -2657,14 +2657,25 @@ function undo() {
   sel = null;
   refresh();
 }
+var typingIn = (e) => {
+  const t = e.target;
+  return t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "INPUT" && !["checkbox", "button", "range", "radio", "file", "number"].includes(t.type);
+};
+document.addEventListener("keyup", (e) => {
+  if (e.code === "Space" && !typingIn(e)) e.preventDefault();
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("button");
+  if (b && e.detail > 0) b.blur();
+});
 document.addEventListener("keydown", (e) => {
-  const t = e.target.tagName, typing = ["INPUT", "TEXTAREA", "SELECT"].includes(t) && !(t === "INPUT" && ["checkbox", "button"].includes(e.target.type));
+  const t = e.target.tagName, typing = typingIn(e);
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !typing) {
     e.preventDefault();
     undo();
-  } else if (e.code === "Space" && !typing && t !== "BUTTON" && !(t === "INPUT")) {
+  } else if (e.code === "Space" && !typing) {
     e.preventDefault();
-    src ? $("stop").click() : $("play").click();
+    if (!e.repeat) src ? $("stop").click() : $("play").click();
   }
 });
 var mode = $("mode");
@@ -2794,7 +2805,13 @@ var ac = null;
 var src = null;
 var head = null;
 var headRaf = 0;
+var playing = null;
+var playIdx = 0;
+var liveT = 0;
+var playSig = (s) => [s.start, s.loop, s.end, s.scan, s.reversed, s.bandwidth, dataSig2(s)].join("|");
 function stopPlay() {
+  playing = null;
+  clearTimeout(liveT);
   try {
     src?.stop();
   } catch {
@@ -2824,7 +2841,9 @@ function runHead(s, r, t0, looping, alt = false) {
         p = q < L ? len - 1 - q : ls + (q - L);
       } else p = ls + (p - ls) % (len - ls);
     }
-    const w = s.start + p, idx = s.reversed ? s.end - 1 - p : w, x = (idx - view.a) / (view.b - view.a) * $("wave").clientWidth;
+    const w = s.start + p, idx = s.reversed ? s.end - 1 - p : w;
+    playIdx = idx;
+    const x = (idx - view.a) / (view.b - view.a) * $("wave").clientWidth;
     head.style.display = x >= 0 && x <= $("wave").clientWidth ? "block" : "none";
     head.style.left = x + "px";
     headRaf = requestAnimationFrame(tick);
@@ -2844,13 +2863,7 @@ function loopedBuffer(s, ctx) {
   const loops = (s.scan === 2 || s.scan === 4) && !s.reversed;
   return { buf, rate: r, loops, alt, loopStart: alt ? data.length / r : ls / r, loopEnd: n / r };
 }
-$("play").onclick = () => {
-  const s = cur();
-  if (!hasSound(s)) return;
-  pvStop();
-  stopPlay();
-  ac ||= new AudioContext();
-  ac.resume();
+function startSound(s, atWord = 0) {
   const lb = loopedBuffer(s, ac);
   src = ac.createBufferSource();
   src.buffer = lb.buf;
@@ -2860,9 +2873,36 @@ $("play").onclick = () => {
     src.loopStart = lb.loopStart;
     src.loopEnd = lb.loopEnd;
   }
-  src.start();
-  runHead(s, lb.rate, ac.currentTime, src.loop, lb.alt);
+  const off = Math.max(0, Math.min(atWord, s.end - s.start - 1)) / lb.rate;
+  src.start(0, off);
+  playing = { s, sig: playSig(s) };
+  runHead(s, lb.rate, ac.currentTime - off, src.loop, lb.alt);
+}
+$("play").onclick = () => {
+  const s = cur();
+  if (!hasSound(s)) return;
+  pvStop();
+  stopPlay();
+  ac ||= new AudioContext();
+  ac.resume();
+  startSound(s);
 };
+function followPlay() {
+  if (!src || !playing) return;
+  const s = cur();
+  if (s !== playing.s || !hasSound(s) || playSig(s) === playing.sig) return;
+  clearTimeout(liveT);
+  liveT = setTimeout(() => {
+    if (!src || !playing || cur() !== playing.s || !hasSound(playing.s)) return;
+    const s2 = playing.s, w = s2.reversed ? s2.end - 1 - playIdx : playIdx - s2.start;
+    try {
+      src.stop();
+    } catch {
+    }
+    cancelAnimationFrame(headRaf);
+    startSound(s2, w);
+  }, 40);
+}
 $("stop").onclick = stopPlay;
 state.prog = 0;
 var LOWK = 24;
@@ -4058,6 +4098,7 @@ var _refresh = refresh;
 refresh = function() {
   _refresh();
   midiButtons();
+  followPlay();
 };
 var rec = { timer: null, src: null, touched: false };
 var recSource = () => {
@@ -4328,6 +4369,15 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 126,
+    "version": "v0.3.4",
+    "date": "2026-12-12",
+    "items": [
+      "Playback now follows your edits: while a sound plays, moving Start, Loop or End (or running a tool) restarts it from the same word so you hear the change as you make it.",
+      "The space bar always plays or stops the sound, wherever the focus is (except while typing in a text box), and a button lets go of focus once clicked, so space no longer presses the last button you used."
+    ]
+  },
   {
     "build": 125,
     "version": "v0.3.3",
