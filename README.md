@@ -2,7 +2,11 @@
 
 A browser editor for the Akai S700 and X7000 samplers. It holds a set of sounds in slots, edits them, builds programs on a keyboard view, and can send them to the sampler, read them back, or record through the sampler over MIDI. It also reads Quick Disk images from an S700 or an S612 (as saved by a Gotek or HxC, or the old library files) so earlier sounds can be brought in.
 
-**Status: first release (now v0.4.3), tested on a real Akai S700 with the ASK70 board.** Connecting, reading and sending sounds and settings (including a 9,775-word sample and several slots), programs and key ranges, live edit, the pitch ceiling, Poly/Mono and the MIDI modes (including Multi program) have all been tried on hardware. **Not yet tried on hardware:** disk images written by the app (the disk reader is checked against real disk images), recording through the sampler, and audio-trigger notes. Please report what you find.
+**Status: first release (now v0.4.4), tested on a real Akai S700 with the ASK70 board.** Connecting, reading and sending sounds and settings (including a 9,775-word sample and several slots), programs and key ranges, live edit, the pitch ceiling, Poly/Mono and the MIDI modes (including Multi program) have all been tried on hardware. **Not yet tried on hardware:** disk images written by the app (the disk reader is checked against real disk images), recording through the sampler, and audio-trigger notes. Please report what you find.
+
+## Offline use (a computer that never connects to the internet)
+
+The app is one self-contained file, so it runs from a local copy. On another computer, open `index.html` in this repository and use the download button at the top right of the file view, then copy the file across (for example on a USB stick) and open it in Chrome or Edge. Everything works offline except the optional Adventure Kid waveform library, which needs the internet. Opening the file from disk is checked in the browser with the Demo unit; Web MIDI from a local file with a real sampler is not yet tried, so please report what you find. The installed-app route needs one visit online and cannot be moved between computers.
 
 ## Quick start
 
