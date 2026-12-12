@@ -433,6 +433,7 @@ select option { color-scheme: dark; }
           <label for="nStart">Start</label><input id="nStart" type="number" min="0" max="32751">
           <label for="nLoop">Loop</label><input id="nLoop" type="number" min="0" max="32751">
           <label for="nEnd">End</label><input id="nEnd" type="number" min="1" max="32752">
+          <button id="bestLoop" title="Move the loop start to where the loop joins most smoothly (the words before it match the words before End). Looping or Alternating mode. Undo puts it back">Best loop</button>
         </div>
         <details id="cycles" class="cycles" open>
           <summary>Single cycle waves</summary>
@@ -484,7 +485,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 122">v0.3</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 124">v0.3.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -1076,6 +1077,33 @@ function slotFromS612(img, name) {
   return makeSlot({ name, samples, scan: mode2 === 3 ? 2 : mode2 === 1 ? 4 : 1, start, end, loop, reversed: back, bandwidth: S612_CODE, recordPitch: 60, programs: [p, ...Array.from({ length: 31 }, emptyProgram)] });
 }
 var hasSound = (s) => s && s.end > s.start;
+function bestLoop(s) {
+  const a = s.start, e = s.end, n = e - a;
+  if (n < 256) return null;
+  const W = Math.max(32, Math.min(512, Math.floor(n / 6))), minLen = Math.max(2 * W, Math.floor(n / 10)), x = s.samples;
+  let energy = 0;
+  for (let k = 1; k <= W; k++) energy += x[e - k] * x[e - k];
+  energy = Math.max(energy, 1);
+  const first = a + W, last = e - minLen;
+  if (last < first) return null;
+  const err = new Float64Array(last - first + 1);
+  let lo = Infinity;
+  for (let l = first; l <= last; l++) {
+    let sum = 0;
+    for (let k = 1; k <= W; k++) {
+      const d = x[e - k] - x[l - k];
+      sum += d * d;
+    }
+    err[l - first] = sum;
+    if (sum < lo) lo = sum;
+  }
+  let pick = first;
+  for (let l = first; l <= last; l++) if (err[l - first] <= lo * 1.1 + energy * 5e-4) {
+    pick = l;
+    break;
+  }
+  return { loop: pick, match: Math.max(0, 1 - Math.sqrt(err[pick - first] / energy)) };
+}
 function blockOf(s) {
   const end = Math.min(s.end, MAX_WORDS), start = Math.min(s.start, Math.max(0, end - 1));
   return buildBlock({ ...s, start, end, loop: Math.max(start, Math.min(s.loop, end - 1)) });
@@ -1891,9 +1919,32 @@ async function sendSlot(link2, slotNo, s, status = () => {
   link2.send(reception(link2.channel, slotNo, false, link2.id));
   if (replies.cancel) throw new Error(`the sampler cancelled the transfer after ${replies.acks} acknowledgement${replies.acks === 1 ? "" : "s"} (it usually means the sound does not fit in its free memory, or the header was refused)`);
   const needed = 1 + Math.ceil(Math.min(s.end, MAX_SAMPLES) / PER_BLOCK);
-  if (!link2.demo && replies.acks < needed) throw new Error(`the sampler acknowledged only ${replies.acks} of the ${needed} messages it needs${replies.naks ? ` and asked for ${replies.naks} block${replies.naks === 1 ? "" : "s"} again` : ""}, so the sound did not arrive intact. Long messages can be lost by some MIDI interfaces (a Cirklon's USB ports lose data after about 1 KB, a Midihub does not): try another interface, or for a long sound export a .qd for the Gotek`);
+  let verified = null;
+  if (!link2.demo && replies.acks < needed) {
+    const fail = (extra = "") => new Error(`the sampler acknowledged only ${replies.acks} of the ${needed} messages it needs${replies.naks ? ` and asked for ${replies.naks} block${replies.naks === 1 ? "" : "s"} again` : ""}, so the sound did not arrive intact. Long messages can be lost by some MIDI interfaces (a Cirklon's USB ports lose data after about 1 KB, a Midihub does not): try another interface, or for a long sound export a .qd for the Gotek${extra}`);
+    if (replies.acks < needed / 2) throw fail();
+    status(`the sampler acknowledged ${replies.acks} of ${needed} messages: sending the settings, then reading the sound back to check it\u2026`);
+    link2.send(paramsMessage(link2.channel, slotNo, s, link2.id));
+    await sleep(500);
+    let back = null;
+    try {
+      back = await readSlot(link2, slotNo, () => {
+      });
+    } catch {
+    }
+    if (!back) throw fail(" The sound could not be read back to check it.");
+    const n = Math.min(s.end, MAX_SAMPLES);
+    let bad = 0, first = -1;
+    for (let i = 0; i < n; i++) if ((back.slot.samples[i] | 0) !== (s.samples[i] | 0)) {
+      bad++;
+      if (first < 0) first = i;
+    }
+    if (bad) throw fail(` Read back, ${bad} of its ${n} words differ (the first at word ${first}).`);
+    verified = `${replies.acks} of ${needed} acknowledgements came back, but reading the sound back shows all ${n} words arrived intact`;
+  }
   const sent = [];
-  if (!link2.demo) sent.push(replies.naks ? `the sampler asked for ${replies.naks} block${replies.naks === 1 ? "" : "s"} again (checksum or timing), so the sound may be damaged: send it again` : replies.acks ? `the sampler acknowledged ${replies.acks} of ${(dump.length - HEADER - 1) / BLOCK + 1} messages` : "the sampler sent no acknowledgements (not necessarily a problem: some units may not answer)");
+  if (verified) sent.push(verified);
+  else if (!link2.demo) sent.push(replies.naks ? `the sampler asked for ${replies.naks} block${replies.naks === 1 ? "" : "s"} again (checksum or timing), so the sound may be damaged: send it again` : replies.acks ? `the sampler acknowledged ${replies.acks} of ${(dump.length - HEADER - 1) / BLOCK + 1} messages` : "the sampler sent no acknowledgements (not necessarily a problem: some units may not answer)");
   status(`sending settings to slot ${slotNo + 1}\u2026`);
   const msg = paramsMessage(link2.channel, slotNo, s, link2.id);
   link2.send(msg);
@@ -2648,6 +2699,24 @@ $("rev").onchange = () => {
   if (s) s.reversed = $("rev").checked;
 };
 for (const [id, k] of [["nStart", "start"], ["nLoop", "loop"], ["nEnd", "end"]]) $(id).onchange = () => setField(k, +$(id).value);
+$("bestLoop").onclick = () => {
+  const s = cur();
+  if (!hasSound(s)) return;
+  if (!(s.scan === 2 || s.scan === 4)) {
+    setStatus("Best loop needs Looping or Alternating mode: set the Mode first.");
+    return;
+  }
+  const r = bestLoop(s);
+  if (!r) {
+    setStatus("The sound is too short to look for a loop.");
+    return;
+  }
+  pushUndo(s);
+  const was = s.loop;
+  s.loop = r.loop;
+  refresh();
+  setStatus(`Loop moved from ${was} to ${r.loop}: the ${s.scan === 4 ? "turn-round" : "join"} matches ${Math.round(r.match * 100)}%. Play to hear it; Undo puts it back.`);
+};
 var knobs = [];
 var KN = [
   ["OUT", "Filter", "filter", 0, 99, "Low pass filter cutoff"],
@@ -2711,7 +2780,7 @@ function syncControls() {
     }
   }
   $("saveAll").disabled = !state.slots.some(hasSound);
-  for (const id of ["play", "stop", "saveWav", "clearSlot", "mode", "rate", "rev", "nStart", "nEnd"]) $(id).disabled = !hasSound(s);
+  for (const id of ["play", "stop", "bestLoop", "saveWav", "clearSlot", "mode", "rate", "rev", "nStart", "nEnd"]) $(id).disabled = !hasSound(s);
   toolState();
 }
 var ac = null;
@@ -2727,7 +2796,7 @@ function stopPlay() {
   cancelAnimationFrame(headRaf);
   if (head) head.style.display = "none";
 }
-function runHead(s, r, t0, looping) {
+function runHead(s, r, t0, looping, alt = false) {
   head ||= (() => {
     const d = document.createElement("div");
     d.id = "playhead";
@@ -2743,7 +2812,10 @@ function runHead(s, r, t0, looping) {
         head.style.display = "none";
         return;
       }
-      p = ls + (p - ls) % (len - ls);
+      if (alt) {
+        const L = len - ls, q = (p - len) % (2 * L);
+        p = q < L ? len - 1 - q : ls + (q - L);
+      } else p = ls + (p - ls) % (len - ls);
     }
     const w = s.start + p, idx = s.reversed ? s.end - 1 - p : w, x = (idx - view.a) / (view.b - view.a) * $("wave").clientWidth;
     head.style.display = x >= 0 && x <= $("wave").clientWidth ? "block" : "none";
@@ -2752,6 +2824,19 @@ function runHead(s, r, t0, looping) {
   };
   tick();
 }
+function loopedBuffer(s, ctx) {
+  const { data, rate: r } = audioOf(s), ls = Math.max(0, Math.min(data.length - 1, s.loop - s.start)), alt = s.scan === 4 && !s.reversed && data.length - ls > 1;
+  const n = alt ? data.length + 2 * (data.length - ls) : data.length, buf = ctx.createBuffer(1, n, r), out = buf.getChannelData(0);
+  out.set(data, 0);
+  if (alt) {
+    for (let i = 0; i < data.length - ls; i++) {
+      out[data.length + i] = data[data.length - 1 - i];
+      out[data.length + (data.length - ls) + i] = data[ls + i];
+    }
+  }
+  const loops = (s.scan === 2 || s.scan === 4) && !s.reversed;
+  return { buf, rate: r, loops, alt, loopStart: alt ? data.length / r : ls / r, loopEnd: n / r };
+}
 $("play").onclick = () => {
   const s = cur();
   if (!hasSound(s)) return;
@@ -2759,18 +2844,17 @@ $("play").onclick = () => {
   stopPlay();
   ac ||= new AudioContext();
   ac.resume();
-  const { data, rate: r } = audioOf(s), buf = ac.createBuffer(1, data.length, r);
-  buf.copyToChannel(data, 0);
+  const lb = loopedBuffer(s, ac);
   src = ac.createBufferSource();
-  src.buffer = buf;
+  src.buffer = lb.buf;
   src.connect(ac.destination);
-  if ((s.scan === 2 || s.scan === 4) && !s.reversed) {
+  if (lb.loops) {
     src.loop = true;
-    src.loopStart = (s.loop - s.start) / r;
-    src.loopEnd = data.length / r;
+    src.loopStart = lb.loopStart;
+    src.loopEnd = lb.loopEnd;
   }
   src.start();
-  runHead(s, r, ac.currentTime, src.loop);
+  runHead(s, lb.rate, ac.currentTime, src.loop, lb.alt);
 };
 $("stop").onclick = stopPlay;
 state.prog = 0;
@@ -2787,16 +2871,14 @@ function keyDown(q, key, id) {
     if (!entryOn(s, q)) continue;
     const p = s.programs[q];
     if (key < p.low || key > p.high) continue;
-    const { data, rate: r } = audioOf(s), buf = ac.createBuffer(1, data.length, r);
-    buf.copyToChannel(data, 0);
-    const n = ac.createBufferSource();
-    n.buffer = buf;
+    const lb = loopedBuffer(s, ac), n = ac.createBufferSource();
+    n.buffer = lb.buf;
     n.playbackRate.value = p.constantPitch ? 1 : 2 ** ((key - s.recordPitch + p.transpose) / 12);
     n.connect(ac.destination);
-    if ((s.scan === 2 || s.scan === 4) && !s.reversed) {
+    if (lb.loops) {
       n.loop = true;
-      n.loopStart = (s.loop - s.start) / r;
-      n.loopEnd = data.length / r;
+      n.loopStart = lb.loopStart;
+      n.loopEnd = lb.loopEnd;
     }
     n.start();
     srcs.push({ n, loops: n.loop });
@@ -4239,6 +4321,23 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 124,
+    "version": "v0.3.2",
+    "date": "2026-12-12",
+    "items": [
+      "Play and the program keyboard now play Alternating sounds the way the sampler does: from Start to End, then back to the loop point and forward again, over and over (they used to loop forward only).",
+      "New Best loop button next to Start, Loop and End: it moves the loop start to where the loop joins most smoothly (the words before it match the words before End), and tells you how close the match is. Undo puts it back."
+    ]
+  },
+  {
+    "build": 123,
+    "version": "v0.3.1",
+    "date": "2026-12-12",
+    "items": [
+      "When the sampler acknowledges fewer messages than a long sound needs, the app now sends the settings and reads the sound back to compare it with your copy. If every word matches it tells you the sound arrived intact (the missing acknowledgements were lost on the way back); if not, it says how many words differ and where the first one is."
+    ]
+  },
   {
     "build": 122,
     "version": "v0.3",
