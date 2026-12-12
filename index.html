@@ -523,7 +523,7 @@ details.cycles[open] > summary::before { transform:rotate(90deg); }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><a class="kofi" href="https://github.com/opt-fx/s700rx#offline-use-a-computer-that-never-connects-to-the-internet" target="_blank" rel="noopener" title="The app is one file: download it from GitHub and open it offline">Offline copy</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 138">v0.4.6</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><a class="kofi" href="https://github.com/opt-fx/s700rx#offline-use-a-computer-that-never-connects-to-the-internet" target="_blank" rel="noopener" title="The app is one file: download it from GitHub and open it offline">Offline copy</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 139">v0.4.7</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -4723,6 +4723,14 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
   {
+    "build": 139,
+    "version": "v0.4.7",
+    "date": "2026-12-13",
+    "items": [
+      "Fixed What's new: the list would not open from the footer in builds 130 to 138 because of a stray character in one old entry."
+    ]
+  },
+  {
     "build": 138,
     "version": "v0.4.6",
     "date": "2026-12-13",
@@ -4805,7 +4813,7 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
     "items": [
       "With Live edit on, the SETTINGS SENT label no longer sticks to the next edit: after a Crunch sent the new rate, a later edit such as Invert now shows ON COMPUTER, because the sound itself has changed and has not been sent.",
       "After Undo, if the sampler holds a different version of the sound (you had already sent it), the status line says so and reminds you to press Send slot. Undo only ever changes the computer.",
-      "Crunch ½ now does exactly what the sampler\'s own Resample does: it averages each pair of neighbouring words (read from the ROM and checked word for word against a real S700), so it folds the top end back down and sounds gritty like the hardware. The clean, filtered version is now a separate Re-cut ½ button for sounds that still have their original audio.",
+      "Crunch ½ now does exactly what the sampler's own Resample does: it averages each pair of neighbouring words (read from the ROM and checked word for word against a real S700), so it folds the top end back down and sounds gritty like the hardware. The clean, filtered version is now a separate Re-cut ½ button for sounds that still have their original audio.",
       "New Duplicate button copies the selected slot, with its settings, key ranges and original audio, into the next free slot: handy for keeping an original before Crunch or other edits, or for layering two detuned copies."
     ]
   },
