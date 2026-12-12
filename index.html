@@ -30,7 +30,8 @@ label { color:var(--quiet); font-size:13px; } label.check { display:inline-flex;
 input, select, button { font:inherit; color:var(--ink); background:var(--field); border:1px solid #7d7460; border-radius:6px; padding:5px 9px; }
 input[type=number] { width:84px; } input[type=checkbox] { accent-color:var(--accent); padding:0; }
 button { cursor:pointer; background:var(--btn); } button:hover:not(:disabled) { border-color:var(--accent); } button:disabled { opacity:.45; cursor:not-allowed; }
-button:focus-visible, select:focus-visible, input:focus-visible, .knob:focus-visible, .slot:focus-visible, .pc:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+/* no keyboard focus ring: the red box also showed through the pop-up lists of dropdowns (the owner does not use keyboard navigation) */
+button:focus, button:focus-visible, select:focus, select:focus-visible, input:focus, input:focus-visible, .knob:focus-visible, .slot:focus-visible, .pc:focus-visible { outline:none; }
 .keys { display:flex; flex-wrap:wrap; gap:8px; } .note { color:var(--quiet); font-size:12px; margin:10px 0 0; }
 .log { font:12px/1.5 ui-monospace, Menlo, Consolas, monospace; color:var(--quiet); max-height:220px; overflow:auto; white-space:pre-wrap; }
 .slots { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
@@ -363,6 +364,14 @@ select option { color-scheme: dark; }
 @media (max-width:1418px) { .knobs { display:grid; grid-template-columns:auto auto; justify-content:space-between; row-gap:10px; } .knobs .kgroup:nth-child(odd) { border-left:0; padding-left:2px; } .knobs .kgroup:nth-child(n+3) { border-top:1px solid var(--edge); padding-top:10px; } }
 
 .kgroup { padding-left:10px; padding-right:10px; } .kgroup:first-child { padding-left:2px; }
+/* Make a program row: each label sits close to its own control, with more room before the next label */
+.maker { column-gap:var(--gap); } .maker { column-gap:12px; } .maker label { margin-right:0; } .maker select, .maker input[type=number] { margin-right:14px; } .maker .kn { margin-right:14px; } .maker label.check, .maker .picks label { margin-right:0; }
+/* disclosure heading: no focus ring, and the triangle is drawn with borders (not a font character) so it centres on the text */
+summary:focus, summary:focus-visible, details:focus-visible, [tabindex]:focus-visible { outline:none; }
+details.cycles > summary { list-style:none; display:flex; align-items:center; gap:9px; }
+details.cycles > summary::-webkit-details-marker { display:none; }
+details.cycles > summary::before { content:''; flex:none; margin-left:1px; width:0; height:0; border-left:8px solid currentColor; border-top:5px solid transparent; border-bottom:5px solid transparent; transition:transform .12s; }
+details.cycles[open] > summary::before { transform:rotate(90deg); }
 
 </style>
 </head>
@@ -509,7 +518,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 134">v0.4.2</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 135">v0.4.3</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -4536,6 +4545,16 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 135,
+    "version": "v0.4.3",
+    "date": "2026-12-12",
+    "items": [
+      "The red/blue keyboard focus ring is gone from buttons, dropdowns, number boxes, knobs and the Single cycle waves heading (it also showed through the pop-up lists of dropdowns). The red border on the selected slot stays.",
+      "The Single cycle waves triangle is now drawn in CSS and centred on the heading.",
+      "Make a program row: wider gaps between labels and controls."
+    ]
+  },
   {
     "build": 134,
     "version": "v0.4.2",
