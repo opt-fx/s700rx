@@ -464,6 +464,7 @@ details.cycles[open] > summary::before { transform:rotate(90deg); }
           <label for="nLoop">Loop</label><input id="nLoop" type="number" min="0" max="32751">
           <label for="nEnd">End</label><input id="nEnd" type="number" min="1" max="32752">
           <button id="bestLoop" title="Moves the loop start to the smoothest join. Looping or Alternating mode.">Best loop</button>
+          <button id="xfade" title="The S700's own X-fade loop: the last words before End fade into the words before Loop, so the jump back to Loop is smooth. Sets Looping mode. Undo brings it back.">X-fade loop</button><label for="xfLen" title="How many words are crossfaded (the sampler uses 1000; at most half the sound)">Length</label><input id="xfLen" type="number" min="2" max="16000" value="1000" title="How many words are crossfaded (the sampler uses 1000; at most half the sound)">
           <label class="check" title="When you drag Start, Loop or End, move to the nearest point where the wave crosses zero. Typed numbers are not snapped."><input id="snapZero" type="checkbox"> Snap to zero</label>
         </div>
         <details id="cycles" class="cycles" open>
@@ -522,7 +523,7 @@ details.cycles[open] > summary::before { transform:rotate(90deg); }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><a class="kofi" href="https://github.com/opt-fx/s700rx#offline-use-a-computer-that-never-connects-to-the-internet" target="_blank" rel="noopener" title="The app is one file: download it from GitHub and open it offline">Offline copy</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 136">v0.4.4</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><a class="kofi" href="https://github.com/opt-fx/s700rx#offline-use-a-computer-that-never-connects-to-the-internet" target="_blank" rel="noopener" title="The app is one file: download it from GitHub and open it offline">Offline copy</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 137">v0.4.5</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -1141,6 +1142,19 @@ function bestLoop(s) {
   }
   return { loop: pick, match: Math.max(0, 1 - Math.sqrt(err[pick - first] / energy)) };
 }
+function xfadeLoop(s, len = 1e3) {
+  const n = s.end - s.start;
+  if (n < 8) return false;
+  const L = Math.max(2, Math.min(Math.round(len) || 1e3, n >> 1)), loopWas = s.loop, scanWas = s.scan;
+  s.loop = Math.max(s.loop, s.start + L);
+  s.scan = 2;
+  const x = s.samples, step = Math.floor(65535 / L) + 1;
+  for (let k = 0; k < L; k++) {
+    const w1 = Math.max(0, 65535 - k * step) / 65536, w2 = Math.min(65535, k * step) / 65536, i = s.end - 1 - k;
+    x[i] = clip12(w1 * x[s.loop - 1 - k] + w2 * x[i]);
+  }
+  return { len: L, loopWas, loop: s.loop, scanWas };
+}
 function blockOf(s) {
   const end = Math.min(s.end, MAX_WORDS), start = Math.min(s.start, Math.max(0, end - 1));
   return buildBlock({ ...s, start, end, loop: Math.max(start, Math.min(s.loop, end - 1)) });
@@ -1379,13 +1393,14 @@ function projectFrom(text) {
   });
   return { slots };
 }
-var snapshot = (s) => ({ samples: s.samples.slice(), start: s.start, end: s.end, loop: s.loop, bandwidth: s.bandwidth });
+var snapshot = (s) => ({ samples: s.samples.slice(), start: s.start, end: s.end, loop: s.loop, bandwidth: s.bandwidth, scan: s.scan });
 function restore(s, z) {
   s.samples = z.samples.slice();
   s.start = z.start;
   s.end = z.end;
   s.loop = z.loop;
   if (z.bandwidth != null) s.bandwidth = z.bandwidth;
+  if (z.scan != null) s.scan = z.scan;
 }
 var clip12 = (v) => Math.max(-2048, Math.min(2047, Math.round(v)));
 function region(s, sel2) {
@@ -2908,6 +2923,20 @@ $("bestLoop").onclick = () => {
   refresh();
   setStatus(`Loop moved from ${was} to ${r.loop}: the ${s.scan === 4 ? "turn-round" : "join"} matches ${Math.round(r.match * 100)}%. Play to hear it; Undo puts it back.`);
 };
+$("xfade").onclick = () => {
+  const s = cur();
+  if (!hasSound(s)) return;
+  pushUndo(s);
+  const r = xfadeLoop(s, +$("xfLen").value || 1e3);
+  if (!r) {
+    undos.get(s).pop();
+    setStatus("The sound is too short for an X-fade loop.");
+    return;
+  }
+  dataDirty.add(s);
+  refresh();
+  setStatus(`X-fade loop: the last ${r.len} words before End now fade into the ${r.len} words before Loop${r.loop !== r.loopWas ? ` (Loop moved from ${r.loopWas} to ${r.loop} to make room)` : ""}${r.scanWas !== 2 ? `, and the mode is now Looping` : ""}. The jump from End back to Loop is continuous. Undo puts it back.`);
+};
 var knobs = [];
 var KN = [
   ["OUT", "Filter", "filter", 0, 99, "Low pass filter cutoff"],
@@ -2972,7 +3001,7 @@ function syncControls() {
     }
   }
   $("saveAll").disabled = !state.slots.some(hasSound);
-  for (const id of ["play", "stop", "bestLoop", "saveWav", "clearSlot", "mode", "rate", "rev", "nStart", "nEnd"]) $(id).disabled = !hasSound(s);
+  for (const id of ["play", "stop", "bestLoop", "xfade", "saveWav", "clearSlot", "mode", "rate", "rev", "nStart", "nEnd"]) $(id).disabled = !hasSound(s);
   toolState();
 }
 var ac = null;
@@ -4641,6 +4670,14 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 137,
+    "version": "v0.4.5",
+    "date": "2026-12-13",
+    "items": [
+      "New X-fade loop button (and Length box) next to Best loop: the S700's own crossfade loop. The last words before End are crossfaded into the words just before Loop, so the jump from End back to Loop is continuous. It sets Looping mode and moves Loop to at least Start plus the length if needed. Undo puts everything back. Worked out from the 2.1 ROM; not yet checked on a real unit."
+    ]
+  },
   {
     "build": 136,
     "version": "v0.4.4",
