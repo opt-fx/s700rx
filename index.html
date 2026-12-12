@@ -523,7 +523,7 @@ details.cycles[open] > summary::before { transform:rotate(90deg); }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><a class="kofi" href="https://github.com/opt-fx/s700rx#offline-use-a-computer-that-never-connects-to-the-internet" target="_blank" rel="noopener" title="The app is one file: download it from GitHub and open it offline">Offline copy</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 139">v0.4.7</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><a class="kofi" href="https://github.com/opt-fx/s700rx#offline-use-a-computer-that-never-connects-to-the-internet" target="_blank" rel="noopener" title="The app is one file: download it from GitHub and open it offline">Offline copy</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 141">v0.4.9</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -4723,6 +4723,23 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
   {
+    "build": 141,
+    "version": "v0.4.9",
+    "date": "2026-12-13",
+    "items": [
+      "The What's new window's scrollbar is now styled explicitly (dark track, grey thumb) so it no longer shows as a white strip.",
+      "The Got it button's label is now centred in its box (it sat a little low)."
+    ]
+  },
+  {
+    "build": 140,
+    "version": "v0.4.8",
+    "date": "2026-12-13",
+    "items": [
+      "The What's new window now has a dark scrollbar instead of a white strip down its side."
+    ]
+  },
+  {
     "build": 139,
     "version": "v0.4.7",
     "date": "2026-12-13",
@@ -4930,14 +4947,18 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
     .wn-link { color: inherit; opacity: .6; text-decoration: none; cursor: pointer; background: none; border: 0; font: inherit; letter-spacing: inherit; padding: 0; }
     .wn-link:hover { opacity: 1; text-decoration: underline; }
     dialog.wn { max-width: min(520px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 48px)); overflow: auto; padding: 22px 26px 18px; background: #1c1d20; color: #e9e6dd;
-      border: 1px solid #3b3d41; border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.6); font: 13px/1.5 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+      border: 1px solid #3b3d41; border-radius: 10px; box-shadow: 0 18px 50px rgba(0,0,0,.6); color-scheme: dark; font: 13px/1.5 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    dialog.wn::-webkit-scrollbar { width: 12px; background: #1c1d20; }
+    dialog.wn::-webkit-scrollbar-track { background: #1c1d20; }
+    dialog.wn::-webkit-scrollbar-thumb { background: #4a4d52; border-radius: 6px; border: 3px solid #1c1d20; }
+    dialog.wn::-webkit-scrollbar-thumb:hover { background: #666a70; }
     dialog.wn::backdrop { background: rgba(0,0,0,.55); }
     dialog.wn h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; color: ${accent}; letter-spacing: .02em; }
     dialog.wn h3 { margin: 16px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #9c9a92; }
     dialog.wn h3 span { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 8px; }
     dialog.wn ul { margin: 0; padding-left: 18px; }
     dialog.wn li { margin: 0 0 5px; }
-    dialog.wn .wn-ok { margin-top: 18px; display: block; margin-left: auto; padding: 6px 18px; background: #2d2f33; color: #e9e6dd; border: 1px solid #4a4d52; border-radius: 6px; font: inherit; cursor: pointer; }
+    dialog.wn .wn-ok { margin-top: 18px; display: block; margin-left: auto; padding: 0 18px; height: 30px; line-height: 1; box-sizing: border-box; background: #2d2f33; color: #e9e6dd; border: 1px solid #4a4d52; border-radius: 6px; font: inherit; cursor: pointer; }
     dialog.wn .wn-ok:hover { border-color: ${accent}; }`;
   document.head.append(style);
 
