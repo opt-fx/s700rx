@@ -2,7 +2,7 @@
 
 A browser editor for the Akai S700 and X7000 samplers. It holds a set of sounds in slots, edits them, builds programs on a keyboard view, and can send them to the sampler, read them back, or record through the sampler over MIDI. It also reads Quick Disk images from an S700 or an S612 (as saved by a Gotek or HxC, or the old library files) so earlier sounds can be brought in.
 
-**Status: first release (now v0.3.8), tested on a real Akai S700 with the ASK70 board.** Connecting, reading and sending sounds and settings (including a 9,775-word sample and several slots), programs and key ranges, live edit, the pitch ceiling, Poly/Mono and the MIDI modes (including Multi program) have all been tried on hardware. **Not yet tried on hardware:** disk images written by the app (the disk reader is checked against real disk images), recording through the sampler, and audio-trigger notes. Please report what you find.
+**Status: first release (now v0.4.0), tested on a real Akai S700 with the ASK70 board.** Connecting, reading and sending sounds and settings (including a 9,775-word sample and several slots), programs and key ranges, live edit, the pitch ceiling, Poly/Mono and the MIDI modes (including Multi program) have all been tried on hardware. **Not yet tried on hardware:** disk images written by the app (the disk reader is checked against real disk images), recording through the sampler, and audio-trigger notes. Please report what you find.
 
 ## Quick start
 
@@ -12,7 +12,7 @@ A browser editor for the Akai S700 and X7000 samplers. It holds a set of sounds 
 
 ## What it does
 
-- **Slots.** Six slots (sixteen with the ASK70 option, tick it under Setup). One sound per slot, as on the sampler.
+- **Slots.** Six slots (sixteen with the ASK70 option: tick "ASK70 / SXM007" under Setup; the SXM007 battery backup board does not change the slot count). One sound per slot, as on the sampler.
 - **Sample.** Name, waveform with draggable Start, Loop and End, mode (one shot, looping, alternating, drum), rate, reversed, and the sampler's own settings as knobs: filter, release, level, LFO, fine tune and velocity amounts. The sampler's limit is shown: a sample holds at most 32,752 words, so the time depends on the rate (about 0.83 s at the top rate, over 8 s at the lowest).
 - **Playing.** Play, or the **space bar**, plays the sound; space again stops it. Space always does this (not the button that was last clicked), except while you type in a text box. While it plays, moving Start, Loop or End, or running a tool, restarts it from the same place, so you hear each change as you make it.
 - **Loops.** Looping plays from Start to End and jumps back to the loop point. Alternating plays Start to End, then backwards from End to the loop point, then forwards again, and so on (Play and the keyboard do the same). **Best loop** moves the loop start to where the loop joins most smoothly: it compares the words just before each possible loop point with the words just before End, prefers the longest loop among the near-best, and reports the match (periodic sounds score high; a changing sound such as a bowed string scores lower). Undo puts it back.
@@ -23,7 +23,7 @@ A browser editor for the Akai S700 and X7000 samplers. It holds a set of sounds 
 - **Program maker.** Drum kit (one key each), full range (each ticked sample over the whole keyboard, so several play together), pitched zone, or automatic mapping by pitch or in even steps.
 - **Projects.** Save every slot, its sound, settings and key ranges as one `.s700rx` file and open it later.
 - **ON SAMPLER / ON COMPUTER.** Every slot says where its sound lives: ON SAMPLER when this computer's copy (sound and settings) matches what was last sent to, or read from, the sampler in this session; ON COMPUTER otherwise, including after any edit. It is a record of the last exchange, not a live check, so a change made on the sampler's own front panel is not noticed.
-- **Sampler (MIDI).** Send a slot, read a slot, send or read all, using the sample dump and the sampler's parameter messages. Read what you recorded on the unit, edit it here, send it back, or export it as WAV. An optional Live edit sends changes to settings, key ranges and markers as you make them.
+- **Sampler (MIDI).** Send a slot, read a slot, send or read all, using the sample dump and the sampler's parameter messages. Read what you recorded on the unit, edit it here, send it back, or export it as WAV. An optional Live edit sends changes to settings, key ranges and markers as you make them. Send programs (above the program keys) sends only each sample's header, with no sounds, so programs and settings can be sent in a second or two.
 - **Record.** A small panel on the left: pick a slot to play, set a count-in, and play its sound into the sampler's input. The panel shows the bandwidth setting to use on the S700. Arm the unit yourself during the count-in (MIDI is not assumed to be able to). Then read the slot back, which checks the level, trigger timing and how closely it follows what was played. It reads into the first empty slot by default so nothing is overwritten.
 - **Export.** Save a slot's sound as a WAV, or every slot at once as a zip of WAVs. Looping sounds carry their loop points and root note.
 

@@ -189,8 +189,8 @@ select:disabled { opacity:.5; }
 #wave { touch-action:none; }
 
 /* build 26: one control size and one gap everywhere (OPT) */
-:root { --ctl-h:32px; --gap:8px; --ctl-pad:14px; --num-w:84px; }
-button, select, input:not([type=checkbox]):not([type=radio]) { box-sizing:border-box; height:var(--ctl-h); min-height:var(--ctl-h); font-size:14px; line-height:1.2; }
+:root { --ctl-h:28px; --gap:8px; --ctl-pad:10px; --num-w:84px; }
+button, select, input:not([type=checkbox]):not([type=radio]) { box-sizing:border-box; height:var(--ctl-h); min-height:var(--ctl-h); font-size:13px; line-height:1.2; }
 button, .row.tools button, .psel button { padding:0 var(--ctl-pad); display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; }
 select { padding:0 30px 0 10px; } input:not([type=checkbox]):not([type=radio]) { padding:0 10px; }
 input[type=number], .maker input[type=number], .row.tools input[type=number] { width:var(--num-w); }
@@ -198,10 +198,10 @@ input[type=number], .maker input[type=number], .row.tools input[type=number] { w
 .row.tools b, .row.tools .u { margin:0; }
 .psel { gap:var(--gap) 6px; } .psel button { padding:0; height:var(--ctl-h); }
 label.check { gap:6px; min-height:var(--ctl-h); }
-.chip { padding:6px 10px; } .chip input[type=number], .chip .ck input[type=number] { height:var(--ctl-h); width:100%; font-size:14px; padding:0 8px; }
+.chip { padding:6px 10px; } .chip input[type=number], .chip .ck input[type=number] { height:var(--ctl-h); width:100%; font-size:13px; padding:0 8px; }
 .chip .x { height:var(--ctl-h); width:var(--ctl-h); padding:0; }
 #sname { width:200px; }
-.row.tools select { width:112px; padding-right:28px; } .row.tools select#fadeIn, .row.tools select#fadeOut { width:88px; padding-left:9px; padding-right:26px; } .row.tools { gap:var(--gap); } .row.tools button { padding:0 10px; }
+.row.tools select { width:112px; padding-right:28px; } .row.tools select#fadeIn, .row.tools select#fadeOut { width:88px; padding-left:9px; padding-right:26px; } .row.tools { gap:var(--gap); } .row.tools button { padding:0 9px; }
 
 /* build 28: Record as a small panel on the left */
 .recbox { display:flex; flex-direction:column; gap:var(--gap); } .recbox .rf { display:grid; grid-template-columns:64px minmax(0,1fr) auto; gap:var(--gap); align-items:center; } .recbox .rf select, .recbox .rf input { width:100%; min-width:0; } .recbox .rf .u { color:var(--quiet); }
@@ -341,6 +341,25 @@ select option { color-scheme: dark; }
 
 .notech { display:flex; align-items:center; gap:8px; margin:8px 0 2px; } .notech label { margin:0; }
 
+.row.tools { gap:var(--gap) 6px; } /* the editing row is the longest: slightly tighter side to side so Undo stays on the line at full width */
+
+.sgrid { display:grid; grid-template-columns:44px repeat(2,minmax(0,1fr)); gap:var(--gap) 6px; align-items:center; margin:10px 0; } .sgrid .gl { color:var(--quiet); font-size:12px; } .sgrid button { width:100%; padding:0 4px; justify-content:center; }
+.progsend { display:flex; flex-wrap:wrap; align-items:center; gap:var(--gap) 12px; margin:0 0 10px; } .progsend .hint { margin:0; flex:1 1 320px; }
+.sgrid.wide { grid-template-columns:58px repeat(2,minmax(0,1fr)); } .sgrid .gl { line-height:1.2; }
+
+.livebox { position:relative; margin:10px 0; padding:8px 10px; border:2px solid var(--edge); border-radius:6px; background:var(--field); }
+.livebox label.check { font-weight:700; font-size:14px; }
+.livebox .note { margin:4px 0 0; }
+.livebox .lvtag { position:absolute; top:8px; right:10px; font-size:11px; font-weight:800; letter-spacing:.06em; padding:2px 8px; border-radius:10px; }
+.livebox .lvoff { background:#d4d0c4; color:var(--quiet); } .livebox .lvon { display:none; background:var(--good); color:#fff; }
+.livebox:has(#live:checked) { border-color:var(--good); background:#e8efe0; }
+.livebox:has(#live:checked) .lvoff { display:none; } .livebox:has(#live:checked) .lvon { display:inline-block; }
+
+.psel button.onunit { box-shadow:inset 0 -4px 0 var(--good); }
+.sgrid .gl { color:var(--ink); font-size:13px; font-weight:500; }
+.sgrid, .sgrid.wide { grid-template-columns:64px repeat(2,minmax(0,1fr)); }
+.sgrid { column-gap:10px; }
+
 </style>
 </head>
 <body>
@@ -350,16 +369,12 @@ select option { color-scheme: dark; }
   <div class="layout">
     <aside class="side">
       <section class="panel"><div class="cap">Project</div>
-        <div class="keys">
-          <button id="openProj" title="Open a saved S700rx project">Open project…</button>
-          <button id="saveProj" title="Save every slot, its settings and the key ranges as one project file">Save project</button>
-          <button id="openAny" title="Bring sounds in: WAV, AIFF, or old S700/X7000 disk images (.qd). You can also drop files anywhere on the page.">Import sounds…</button>
-          <button id="saveAll" title="Save every slot's sound as a WAV file, all in one .zip (loop points included)">Export all (zip)</button>
-          <button id="saveWav" title="Save the selected slot's sound (start to end) as a WAV file">Export WAV</button>
-          <button id="saveQd" title="Experimental: save the selected slot as an S700 disk image (.qd), with its settings and programs, for a Gotek or a disk. One disk side holds one sound. Not yet tried on a real S700.">Export disk (.qd)</button>
-          <button id="saveQdAll" title="Experimental: save every slot as its own .qd disk image, all in one .zip. Not yet tried on a real S700.">Export disks (zip)</button>
-          <button id="dupSlot" title="Copy the selected slot (sound, settings, key ranges and your original audio, if it still has it) into the next free slot. The copy is not on the sampler until you send it.">Duplicate</button>
-          <button id="clearSlot" title="Empty the selected slot">Clear slot</button>
+        <div class="sgrid wide">
+          <span class="gl">Project</span><button id="openProj" title="Open a saved S700rx project">Open…</button><button id="saveProj" title="Save every slot, its settings and the key ranges as one project file">Save</button>
+          <span class="gl">Import</span><button id="openAny" title="Bring in WAV, AIFF or .qd disk images (S700, X7000, S612). You can also drop files on the page.">Sounds…</button><span></span>
+          <span class="gl">Slot</span><button id="dupSlot" title="Copy the selected slot into the next free slot. The copy is not on the sampler until you send it.">Duplicate</button><button id="clearSlot" title="Empty the selected slot">Clear</button>
+          <span class="gl">Export slot</span><button id="saveWav" title="Save the selected slot's sound (start to end) as a WAV file">WAV</button><button id="saveQd" title="Experimental: save the slot as an S700 disk image (.qd) for a Gotek. Not yet tried on a real S700.">Disk (.qd)</button>
+          <span class="gl">Export all</span><button id="saveAll" title="Save every slot's sound as a WAV file, all in one .zip (loop points included)">WAVs (zip)</button><button id="saveQdAll" title="Experimental: save every slot as a .qd disk image, in one .zip. Not yet tried on a real S700.">Disks (zip)</button>
         </div>
         <input id="fileAny" type="file" accept=".qd,.img,.bin,.wav,.aif,.aiff" multiple hidden>
         <input id="fileProj" type="file" accept=".s700rx,.json" hidden>
@@ -370,28 +385,26 @@ select option { color-scheme: dark; }
           <label for="out">Out</label><select id="out"></select>
           <label for="inp">In</label><select id="inp"></select>
           <label for="ch">Channel</label><select id="ch"></select>
-          <label for="unitMode" title="Sets the sampler's own MIDI mode (the MIDI button and CONTROL knob on the unit do the same). The app first selects P1, reads the unit's settings, changes only the mode, sends them back and reads again to check.">MIDI mode</label><select id="unitMode"><option value="">Choose…</option></select>
+          <label for="unitMode" title="Sets the sampler's MIDI mode, as the MIDI button and CONTROL knob on the unit do. Only the mode changes.">MIDI mode</label><select id="unitMode"><option value="">Choose…</option></select>
         </div>
-        <p class="note" id="modeNote">Unit MIDI mode: not read yet.</p>
-        <div class="keys">
-          <button id="connect" title="Ask the browser for MIDI access, with System Exclusive allowed">Connect</button>
-          <button id="demo" title="Try the app against a simulated S700">Demo unit</button>
+        <p class="note" id="modeNote" title="Read when you connect or change port or channel. Click to read again.">Unit MIDI mode: not read yet.</p>
+        <div class="sgrid">
+          <span class="gl">Unit</span><button id="connect" title="Ask the browser for MIDI access, with System Exclusive allowed">Connect</button><button id="demo" title="Try the app against a simulated S700">Demo unit</button>
+          <span class="gl">Send</span><button id="sendSlot" disabled title="Send the selected slot's sound and settings to the same slot number on the sampler">Slot</button><button id="sendAll" disabled title="Send every slot that has a sound (sounds and settings)">All</button>
+          <span class="gl">Read</span><button id="readSlot" disabled title="Read the sampler's slot with this number into the selected slot">Slot</button><button id="readAll" disabled title="Read every slot from the sampler">All</button>
         </div>
-        <div class="keys" style="margin-top:8px">
-          <button id="sendSlot" disabled title="Send the selected slot's sound and settings to the same slot number on the sampler">Send slot</button>
-          <button id="readGlobal" disabled title="Asks the sampler for its global MIDI settings (receive channel, mode, omni and so on) and shows them in the activity log. Read only: nothing is changed on the unit.">Read MIDI mode</button>
-          <button id="readSlot" disabled title="Read the sampler's slot with this number into the selected slot">Read slot</button>
-          <button id="sendAll" disabled title="Send every slot that has a sound">Send all</button>
-          <button id="readAll" disabled title="Read every slot from the sampler">Read all</button>
+        <div class="livebox" title="Sends settings, key ranges and start/end/loop to the sampler as you change them. Sound edits (crop, fades) still need Send slot.">
+          <label class="check"><input id="live" type="checkbox"> Live edit settings</label>
+          <span class="lvtag lvoff">OFF</span><span class="lvtag lvon">ON</span>
+          <p class="note">Settings, key ranges and start/end/loop are sent as you change them. Sound changes still need Send slot.</p>
         </div>
-        <label class="check" title="While connected, changes to settings, key ranges, trigger notes, start, end and loop are sent to the sampler as you make them. Changes to the sound itself (crop, fades and so on) still need Send slot."><input id="live" type="checkbox"> Live edit settings</label>
-        <label class="check" id="pcOffRow" hidden title="Sets the sampler's own Prog change setting to off, so it ignores Program Change messages from sequencers (in Multi program a Program Change can upset which channel plays which program). The app first selects P1. Shown only in Multi program. Leaving Multi from the MIDI mode selector turns Program Change back on."><input id="pcOff" type="checkbox"> Sampler ignores Program Change</label>
+        <label class="check" id="pcOffRow" hidden title="Turns the sampler's Prog change setting off, so a sequencer's Program Changes can't upset the channel layout in Multi program. Choosing another mode turns it back on."><input id="pcOff" type="checkbox"> Sampler ignores Program Change</label>
         <p class="note" id="midiNote">A full sound takes about 13 s to send (MIDI speed).</p>
       </section>
       <section class="panel"><div class="cap">Record</div>
         <div class="recbox">
           <div class="rf"><label for="recFrom">Play</label><select id="recFrom" title="The sound to play into the S700's input"></select></div>
-          <div class="rf"><label for="recCount">Count in</label><input id="recCount" type="number" min="0" max="30" value="6" title="Seconds between pressing Play here and the sound starting, so you can press NEW on the S700 to arm it"><span class="u">s</span></div>
+          <div class="rf"><label for="recCount">Count in</label><input id="recCount" type="number" min="0" max="30" value="6" title="Seconds before the sound starts, so you can arm the S700 with NEW"><span class="u">s</span></div>
           <div class="keys"><button id="recPlay" disabled title="Counts in, then plays the sound out of this computer's audio output into the S700's input">Play into S700</button><button id="recStop" disabled>Stop</button></div>
           <p class="note" id="recPlan">Choose a slot with a sound.</p>
           <div class="rf"><label for="recSlot">Read into</label><select id="recSlot" title="The slot the recorded sound is read into"></select></div>
@@ -400,7 +413,7 @@ select option { color-scheme: dark; }
         </div>
       </section>
       <section class="panel"><div class="cap">Setup</div>
-        <label class="check"><input id="ask70" type="checkbox"> ASK70 fitted (16 slots, not 6)</label>
+        <label class="check"><input id="ask70" type="checkbox"> ASK70 / SXM007 fitted: 16 slots, not 6</label>
         <div class="setrow"><label for="keyNameSel" title="Only changes how note names are shown. The notes sent to the sampler never change.">Middle C is</label><select id="keyNameSel"><option value="-2">C3 (Akai, Yamaha)</option><option value="-1">C4 (Roland, most software)</option><option value="0">C5</option></select></div>
       </section>
       <section class="panel"><div class="cap">Activity</div><div id="log" class="log"></div></section>
@@ -408,7 +421,7 @@ select option { color-scheme: dark; }
     <div class="main">
       <section class="panel"><div class="cap">Slots</div><div id="slots" class="slots"></div></section>
       <section class="panel"><div class="cap" id="sampleCap">Sample</div>
-        <div class="display"><canvas id="ruler" height="18"></canvas><canvas id="wave" width="1200" height="200"></canvas><div class="zoombar" id="zoombar" title="Zoom: scroll the wheel over the waveform. Shift+wheel, or a sideways scroll, moves along the sound. Drag this strip to move along, double-click it to fit the sound"><div id="zoomthumb"></div></div><div class="stats" id="stats"></div><div class="stats" id="selInfo"></div></div>
+        <div class="display"><canvas id="ruler" height="18"></canvas><canvas id="wave" width="1200" height="200"></canvas><div class="zoombar" id="zoombar" title="Scroll over the waveform to zoom, Shift+scroll to move along. Drag this strip to move, double-click to fit."><div id="zoomthumb"></div></div><div class="stats" id="stats"></div><div class="stats" id="selInfo"></div></div>
         <div class="row">
           <label for="sname">Name</label><input id="sname" type="text" maxlength="24" size="20" placeholder="Sample name"><button id="play">Play</button><button id="stop">Stop</button>
           <label for="mode">Mode</label><select id="mode"></select>
@@ -420,13 +433,13 @@ select option { color-scheme: dark; }
           <button id="eCut" title="Delete the selected part and close the gap">Cut</button>
           <button id="eCrop" title="Throw away everything before Start and after End; the sound moves to the beginning of memory">Crop</button>
           <button id="eSil" title="Replace the selection (or the whole sound) with silence">Silence</button>
-          <label for="fadeIn">Fade in</label><select id="fadeIn" title="Shape of the fade in, set with the round knob at the left of the waveform (drag it inward). Linear: even. Fast curve: it rises quickly then eases. Slow curve: it holds, then comes in late"><option value="linear">linear</option><option value="fast">fast</option><option value="slow">slow</option></select>
-          <label for="fadeOut">Fade out</label><select id="fadeOut" title="Shape of the fade out, set with the round knob at the right of the waveform (drag it inward). Linear: even. Fast curve: it drops quickly then eases. Slow curve: it holds, then goes late"><option value="linear">linear</option><option value="fast">fast</option><option value="slow">slow</option></select>
+          <label for="fadeIn">Fade in</label><select id="fadeIn" title="Fade in shape. Set the length with the round knob at the left of the waveform."><option value="linear">linear</option><option value="fast">fast</option><option value="slow">slow</option></select>
+          <label for="fadeOut">Fade out</label><select id="fadeOut" title="Fade out shape. Set the length with the round knob at the right of the waveform."><option value="linear">linear</option><option value="fast">fast</option><option value="slow">slow</option></select>
           <button id="eUp" title="Raise the level of the selection (or the whole sound) by 2 dB, never beyond full scale">Louder</button>
           <button id="eDown" title="Lower the level of the selection (or the whole sound) by 2 dB">Quieter</button>
           <button id="eNorm" title="Scale the selection (or the whole sound) so its loudest point uses the full range">Normalise</button>
-          <button id="eCrunch" title="The S700's own Resample at 1/2 ('Crunch'), done the way the sampler does it: each pair of neighbouring words is averaged, giving half as many words at half the rate. The pitch and length stay the same, the top octave is lost (and partly folds back as the gritty sound these samplers are known for), and the key where the pitch repeats moves up an octave. Undo brings it back.">Crunch ½</button>
-          <button id="eRecut" title="The clean version: cut your original audio again at half the rate, low-passed so nothing folds back. Only for a sound that still has its original (made or imported in this session and not edited). Undo brings it back.">Re-cut ½</button>
+          <button id="eCrunch" title="The S700's own Resample 1/2: averages each pair of words, giving half the words at half the rate. Same pitch and length, gritty top end. Undo brings it back.">Crunch ½</button>
+          <button id="eRecut" title="The clean version: re-cuts your original audio at half the rate, filtered so nothing folds back. Needs the original (unedited, this session). Undo brings it back.">Re-cut ½</button>
           <button id="eInv" title="Flip the polarity of the selection (or the whole sound)">Invert</button>
           <button id="eUndo" title="Undo the last change: an edit, a fade or a marker move (Ctrl+Z)">Undo</button>
         </div>
@@ -434,7 +447,7 @@ select option { color-scheme: dark; }
           <label for="nStart">Start</label><input id="nStart" type="number" min="0" max="32751">
           <label for="nLoop">Loop</label><input id="nLoop" type="number" min="0" max="32751">
           <label for="nEnd">End</label><input id="nEnd" type="number" min="1" max="32752">
-          <button id="bestLoop" title="Move the loop start to where the loop joins most smoothly (the words before it match the words before End). Looping or Alternating mode. Undo puts it back">Best loop</button>
+          <button id="bestLoop" title="Moves the loop start to the smoothest join. Looping or Alternating mode.">Best loop</button>
         </div>
         <details id="cycles" class="cycles" open>
           <summary>Single cycle waves</summary>
@@ -444,7 +457,7 @@ select option { color-scheme: dark; }
           <label for="wRate">Rate</label><select id="wRate"></select>
           <button id="wDice" class="dicebtn" aria-label="Random wave" title="Random wave: set the generator to a random shape, harmonics, morph, fold and clip (then press Make)"><svg class="dice" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="currentColor"/><g fill="#161412"><circle cx="7.4" cy="7.4" r="2.2"/><circle cx="16.6" cy="7.4" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="7.4" cy="16.6" r="2.2"/><circle cx="16.6" cy="16.6" r="2.2"/></g></svg></button>
           <button id="wMake" title="Make the sound in the next free slot, set to loop over the whole cycle">Make</button>
-          <button id="wPrev" title="Hear the cycle as it is now, looping, before it goes into a slot. It follows the controls while it plays.">Preview</button><select id="wNote" title="The note the preview plays. C3 is the root key, where the sampler plays the sound at its recorded pitch."></select>
+          <button id="wPrev" title="Hear the cycle, looping, before it goes into a slot.">Preview</button><select id="wNote" title="The preview note. C3 is the root key, at the recorded pitch."></select>
           <span id="wInfo" class="hint"></span>
         </div>
         <div class="row gen" id="genRow">
@@ -460,7 +473,7 @@ select option { color-scheme: dark; }
           </div>
         </div>
         <div class="row akwf" id="akwfRow">
-          <label for="aCat" title="Single-cycle waveforms from the Adventure Kid Waveforms collection (CC0). They are fetched from GitHub when you open a folder, so this needs the internet.">AKWF waves</label><select id="aCat"></select><button id="aDice" class="dicebtn" aria-label="Random AKWF wave" title="Random AKWF wave: pick any wave from the whole collection"><svg class="dice" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="currentColor"/><g fill="#161412"><circle cx="7.4" cy="7.4" r="2.2"/><circle cx="16.6" cy="7.4" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="7.4" cy="16.6" r="2.2"/><circle cx="16.6" cy="16.6" r="2.2"/></g></svg></button>
+          <label for="aCat" title="Adventure Kid single-cycle waveforms (CC0), fetched from GitHub, so needs the internet.">AKWF waves</label><select id="aCat"></select><button id="aDice" class="dicebtn" aria-label="Random AKWF wave" title="Random AKWF wave: pick any wave from the whole collection"><svg class="dice" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="currentColor"/><g fill="#161412"><circle cx="7.4" cy="7.4" r="2.2"/><circle cx="16.6" cy="7.4" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="7.4" cy="16.6" r="2.2"/><circle cx="16.6" cy="16.6" r="2.2"/></g></svg></button>
           <button id="aPrev" class="chev" aria-label="Previous page" title="Previous page"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2 L3.5 6 L7.5 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="aPage" class="hint"></span><button id="aNext" class="chev" aria-label="Next page" title="Next page"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2 L8.5 6 L4.5 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <span id="aInfo" class="hint">Pick a folder, click a wave, then Make. The Words, Rate, Morph, Fold and Clip controls apply to it.</span>
           <div id="aGrid" class="agrid"></div>
@@ -479,15 +492,20 @@ select option { color-scheme: dark; }
           <span id="mkPick" class="picks"></span>
           <button id="mkGo" title="Write key ranges for the ticked samples into the program">Make program</button>
         </div>
+        <div class="progsend">
+          <button id="sendProgs" disabled title="Sends programs and settings without the sounds. A program is a key range in each sample's header, so only the headers go (a second or two). Only for slots whose sound is already on the sampler.">Send programs</button>
+          <span id="progSync" class="sync off" title="">NO SOUNDS</span>
+          <span class="hint">On the S700 a program is just the key ranges stored in each sample's own header, so sending programs sends those small headers and never the sounds.</span>
+        </div>
         <div id="pager" class="pager"></div>
         <div id="board" class="board"></div>
-        <div class="notech"><label for="noteCh" title="The channel for notes the app plays on the sampler (the on-screen keyboard plays the sampler whenever it is connected). Auto follows the selected program when the unit is in Multi program, and the Channel above otherwise.">Play on channel</label><select id="noteCh"><option value="auto">Auto</option></select></div>
+        <div class="notech"><label for="noteCh" title="Channel for notes the keyboard plays on the sampler. Auto follows the selected program in Multi program, otherwise the Channel above.">Play on channel</label><select id="noteCh"><option value="auto">Auto</option></select></div>
         <p class="hint">A program is every sample with a key range in it. Pick a program above to work on it. Drag a sample from the list onto the keyboard, onto the key where it should sit (or onto a program button, around its own pitch). Drag a zone to move it, or its ends to resize it. Drag a sample's line under the keyboard onto another program button to copy it there (Shift moves it).</p>
       </section>
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 130">v0.3.8</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 132">v0.4.0</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -1863,6 +1881,23 @@ var Link = class {
       }, startMs + i * gapMs));
     });
   }
+  /** Checks the sampler is there and answering before a long job: asks for slot 1's settings and waits briefly. Throws a plain explanation if it stays silent (switched off, wrong port or channel, cable out). */
+  async alive(ms = 1500) {
+    if (this.demo) return;
+    for (const id of [this.id, ...S700_IDS.filter((x) => x !== this.id)]) {
+      const w = this.wait(isParams, ms);
+      w.catch(() => {
+      });
+      this.send(paramsRequest(this.channel, 0, id));
+      try {
+        const r = parseParams2(await w);
+        this.id = r.id;
+        return;
+      } catch {
+      }
+    }
+    throw new Error(`The sampler did not answer on MIDI channel ${this.channel + 1}. Check that it is switched on, the MIDI cables and the Out and In ports above, and that its MIDI channel matches (or is Omni).`);
+  }
   /** waits for the next message that passes `test`; rejects after `ms` */
   wait(test, ms) {
     return new Promise((res, rej) => {
@@ -2184,7 +2219,27 @@ var isPart = (i, s) => {
 };
 var syncLabel = (i, s) => isOnUnit(i, s) ? "ON SAMPLER" : isPart(i, s) ? "SETTINGS SENT" : "ON COMPUTER";
 var syncCls = (i, s) => isOnUnit(i, s) ? "on" : isPart(i, s) ? "part" : "off";
-var syncTip = (i, s) => isPart(i, s) ? "The sampler has these settings (sent by Live edit) but still holds the old sound: press Send slot to send the new sound" : isOnUnit(i, s) ? "The sampler holds this sound and these settings (as of the last send or read in this session; the sampler may have been changed from its front panel since)" : onUnit.get(s) ? "Changed on this computer since it was last on the sampler: send it again to update the sampler" : "Only on this computer: not yet sent to the sampler in this session";
+var syncTip = (i, s) => isPart(i, s) ? "The sampler has these settings but the old sound: press Send slot" : isOnUnit(i, s) ? "Same as the sampler at the last send or read (it may have been changed on the unit since)" : onUnit.get(s) ? "Changed here since it was on the sampler: send it again" : "Only on this computer: not sent yet";
+var soundOnUnit = (s) => {
+  const r = hasSound(s) && onUnit.get(s);
+  return !!r && r.data === dataSig2(s);
+};
+function progSyncState() {
+  const idx = state.slots.map((s, i) => i).filter((i) => hasSound(state.slots[i]));
+  if (!idx.length) return ["NO SOUNDS", "off", "No slot has a sound yet."];
+  const noSound = idx.filter((i) => !soundOnUnit(state.slots[i])), stale = idx.filter((i) => !noSound.includes(i) && onUnit.get(state.slots[i]).params !== paramSig(i, state.slots[i]));
+  if (noSound.length) return ["SOUNDS NOT SENT", "off", `${noSound.map((i) => "S" + (i + 1)).join(", ")}: sound not on the sampler yet. Use Send slot or Send all first.`];
+  if (stale.length) return ["PROGRAMS NOT SENT", "part", `${stale.map((i) => "S" + (i + 1)).join(", ")}: differs from the sampler. Press Send programs (no sounds sent).`];
+  return ["PROGRAMS ON SAMPLER", "on", "Matches the sampler as of the last send or read."];
+}
+function updateProgSync() {
+  const el2 = $("progSync");
+  if (!el2) return;
+  const [t, c, tip] = progSyncState();
+  el2.textContent = t;
+  el2.className = "sync " + c;
+  el2.title = tip;
+}
 var save = (bytes, name, type = "application/octet-stream") => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([bytes], { type }));
@@ -2304,7 +2359,7 @@ function drawRuler(s) {
     return;
   }
   const r = rateOf(s.bandwidth), va = view.a, span = view.b - view.a, X = (i) => (i - va) / span * w, pxPerSec = w / span * r;
-  rl.title = "Time along the memory at this rate (" + Math.round(r) + " Hz). The S700 holds 32,752 words, so at other rates the whole memory lasts: " + [36, 48, 60, 72, 76].map((c) => `${Math.round(rateOf(c))} Hz ${(MAX_WORDS / rateOf(c)).toFixed(1)} s`).join(", ") + ".";
+  rl.title = "Time along the sound at " + Math.round(r) + " Hz. The whole memory (32,752 words) lasts " + (MAX_WORDS / r).toFixed(1) + " s at this rate.";
   const step = nice.find((t) => t * pxPerSec >= 70 * dpr) || 5, t0 = Math.ceil(va / r / step) * step;
   g.strokeStyle = g.fillStyle = "#8a867a";
   g.lineWidth = 1;
@@ -2819,6 +2874,7 @@ function syncControls() {
   $("nEnd").value = s ? s.end : "";
   $("nLoop").disabled = !s || !(s.scan === 2 || s.scan === 4);
   for (const { kn, k, lo, hi } of knobs) kn.set(s ? (getp(s, k) - lo) / (hi - lo) : 0.5);
+  updateProgSync();
   knobs.busy = false;
   {
     const cap = $("sampleCap");
@@ -2993,22 +3049,26 @@ function selectOnUnit(q) {
     return;
   }
   link.send([192 | link.channel, q]);
+  unitProg = q;
   setStatus(`Program ${q + 1} selected on the sampler.`);
 }
 function unitToP1(why) {
   if (!link.connected || link.demo) return;
   link.send([192 | link.channel, 0]);
+  unitProg = 0;
+  renderProgs();
 }
+var unitProg = null;
 function renderProgs() {
   const pager = $("pager");
   pager.innerHTML = "";
   pager.className = "psel";
   for (let q = 0; q < 32; q++) {
     const b = document.createElement("button"), has = state.slots.some((s) => entryOn(s, q));
-    b.className = (q === state.prog ? "sel " : "") + (has ? "has" : "");
+    b.className = (q === state.prog ? "sel " : "") + (has ? "has " : "") + (link.connected && !state.unit?.multi && q === unitProg ? "onunit" : "");
     b.textContent = "P" + (q + 1);
     b.dataset.prog = q;
-    b.title = (has ? `Program ${q + 1}: has samples` : `Program ${q + 1}: empty`) + (state.unit?.multi ? `. The unit is in Multi program: MIDI channel ${q % 16 + 1} plays it` : "");
+    b.title = (has ? `Program ${q + 1}: has samples` : `Program ${q + 1}: empty`) + (state.unit?.multi ? `. The unit is in Multi program: MIDI channel ${q % 16 + 1} plays it` : "") + (link.connected && !state.unit?.multi && q === unitProg ? ". Green bar: last program sent to or heard from the sampler (may be out of date)" : "");
     b.onclick = b.onpointerdown = () => {
       if (state.prog === q) return;
       state.prog = q;
@@ -3190,7 +3250,7 @@ function programRow(q) {
       const tk = topKey(s.bandwidth, s.recordPitch) - p.transpose, over = !p.constantPitch && p.high > tk, ov = box.querySelector(".over");
       ov.style.display = over ? "block" : "none";
       if (over) ov.style.width = Math.min(x1 - x0 - gap, (p.high - Math.max(p.low - 1, tk)) * geo.pitch) + "px";
-      box.title = `S${si + 1} ${s.name}: ${noteName(p.low)} to ${noteName(p.high)}${p.constantPitch ? ", constant pitch" : ""}${over ? `. Above about ${noteName(Math.max(p.low, tk))} the S700's pitch repeats at this rate (hatched; a rule of thumb from the manual)` : ""}`;
+      box.title = `S${si + 1} ${s.name}: ${noteName(p.low)} to ${noteName(p.high)}${p.constantPitch ? ", constant pitch" : ""}${over ? `. Hatched: above about ${noteName(Math.max(p.low, tk))} the pitch repeats at this rate` : ""}`;
     };
     place();
     zonePlacers.push(place);
@@ -3918,6 +3978,15 @@ function renderAll() {
 addEventListener("resize", drawWave);
 var link = new Link();
 var busy = false;
+link.taps.add((m) => {
+  if ((m[0] & 240) !== 192 || m.length < 2) return;
+  const ch2 = (m[0] & 15) + 1, q = m[1] & 127;
+  log(`Program Change received from the sampler: P${q + 1} on MIDI channel ${ch2}`);
+  if ((m[0] & 15) === link.channel && !state.unit?.multi) {
+    unitProg = q;
+    renderProgs();
+  }
+});
 var ch = $("ch");
 for (let i = 1; i <= 16; i++) ch.append(new Option(i, i - 1));
 ch.onchange = () => {
@@ -3930,9 +3999,9 @@ var setStatus = (t) => {
 function midiButtons() {
   recButtons?.();
   const on = link.connected && !busy;
+  $("sendProgs").disabled = !on || !state.slots.some(hasSound);
   $("sendSlot").disabled = !on || !hasSound(cur());
   $("readSlot").disabled = !on;
-  $("readGlobal").disabled = !on;
   $("sendAll").disabled = !on || !state.slots.some(hasSound);
   $("readAll").disabled = !on;
   $("connect").disabled = busy;
@@ -3952,6 +4021,8 @@ function fillPorts() {
 }
 $("out").onchange = $("inp").onchange = () => {
   link.pick($("out").value, $("inp").value);
+  unitProg = null;
+  renderProgs();
   midiButtons();
   autoMode();
 };
@@ -3971,6 +4042,7 @@ $("connect").onclick = async () => {
 };
 $("demo").onclick = () => {
   link.startDemo(state.slots.length);
+  unitProg = null;
   $("out").innerHTML = $("inp").innerHTML = "<option>Demo S700</option>";
   log("Demo unit: a simulated S700 (nothing is sent anywhere)");
   setStatus("Demo unit connected.");
@@ -3991,6 +4063,8 @@ async function run(fn) {
   midiButtons();
 }
 $("sendSlot").onclick = () => run(async () => {
+  setStatus("Checking the sampler answers\u2026");
+  await link.alive();
   const i = state.sel, notes = await sendSlot(link, i, cur(), setStatus);
   notes.forEach((n) => log(`S${i + 1}: ${n}`));
   dataDirty.delete(cur());
@@ -4024,11 +4098,14 @@ async function readUnitMode(quiet) {
     return false;
   }
 }
-$("readGlobal").onclick = () => run(async () => {
-  setStatus("reading the global MIDI settings\u2026");
-  await readUnitMode(false);
-  setStatus("Global settings read.");
-});
+$("modeNote").style.cursor = "pointer";
+$("modeNote").onclick = () => {
+  if (link.connected && !busy) run(async () => {
+    setStatus("Reading the unit's MIDI mode\u2026");
+    await readUnitMode(false);
+    setStatus("MIDI mode read.");
+  });
+};
 var sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
 var um = $("unitMode");
 for (let n = 1; n <= 9; n++) um.append(new Option(`${n} \xB7 ${MODE_NAMES[n]}`, n));
@@ -4114,6 +4191,8 @@ var autoMode = () => {
   if (link.connected && !busy) setTimeout(() => run(() => readUnitMode(true)), 300);
 };
 $("readSlot").onclick = () => run(async () => {
+  setStatus("Checking the sampler answers\u2026");
+  await link.alive();
   const i = state.sel, r = await readSlot(link, i, setStatus);
   if (!r) {
     log(`S${i + 1}: the sampler's slot is empty or did not answer`);
@@ -4127,7 +4206,35 @@ $("readSlot").onclick = () => run(async () => {
   setStatus("Done.");
   renderAll();
 });
+var sendHeaders = () => run(async () => {
+  setStatus("Checking the sampler answers\u2026");
+  await link.alive();
+  let n = 0;
+  const skipped = [];
+  for (let i = 0; i < state.slots.length; i++) {
+    const s = state.slots[i];
+    if (!hasSound(s)) continue;
+    if (!soundOnUnit(s)) {
+      skipped.push(i + 1);
+      continue;
+    }
+    link.send(paramsMessage(link.channel, i, s, link.id));
+    onUnit.get(s).params = paramSig(i, s);
+    n++;
+    setStatus(`Sending settings and programs: S${i + 1}\u2026`);
+    await new Promise((r) => setTimeout(r, link.demo ? 20 : 250));
+  }
+  liveBase?.();
+  if (n) unitToP1("after sending, so Multi mode starts on P1");
+  renderAll();
+  if (n) log(`Settings and programs sent for ${n} slot${n > 1 ? "s" : ""} (each sample's header only, no sounds)`);
+  if (skipped.length) log(`S${skipped.join(", S")}: not sent, the sound is not on the sampler yet (or was changed here): use Send slot`);
+  setStatus(n ? `Settings and programs sent for ${n} slot${n > 1 ? "s" : ""}${skipped.length ? `; S${skipped.join(", S")} need their sound sent first` : ""}.` : "Nothing to send: no slot has its sound on the sampler yet. Use Send slot or Send all first.");
+});
+$("sendProgs").onclick = sendHeaders;
 $("sendAll").onclick = () => run(async () => {
+  setStatus("Checking the sampler answers\u2026");
+  await link.alive();
   for (let i = 0; i < state.slots.length; i++) if (hasSound(state.slots[i])) {
     (await sendSlot(link, i, state.slots[i], setStatus)).forEach((n) => log(`S${i + 1}: ${n}`));
     markSynced(i);
@@ -4137,6 +4244,8 @@ $("sendAll").onclick = () => run(async () => {
   setStatus("All sent.");
 });
 $("readAll").onclick = () => run(async () => {
+  setStatus("Checking the sampler answers\u2026");
+  await link.alive();
   for (let i = 0; i < state.slots.length; i++) {
     const r = await readSlot(link, i, setStatus);
     if (r) {
@@ -4423,6 +4532,29 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 132,
+    "version": "v0.4.0",
+    "date": "2026-12-12",
+    "items": [
+      "Programs can now be sent without resending any sounds. New Send programs button above the program keys sends just each sample's header, which is where the S700 keeps its programs, for every slot whose sound is already on the sampler. It takes a second or two instead of about 13 s per sound.",
+      "A label next to it shows whether the sampler has your programs: PROGRAMS ON SAMPLER, PROGRAMS NOT SENT, or SOUNDS NOT SENT when a sound is not on the sampler yet.",
+      "The Project and Sampler panels' buttons are laid out in tidy labelled rows, with room for their names (the Read MIDI mode button is gone: the unit's mode is read automatically, and clicking the Unit MIDI mode line reads it again).",
+      "Live edit settings is now a highlighted box with an ON/OFF tag (green when on) and a one-line explanation, so it is hard to miss.",
+      "A green bar under a program button marks the program the app last selected on the sampler, or last heard it select (a Program Change coming in is also written to the log). The app cannot read the unit's program, so it can be out of date, for example after you change program on the unit itself.",
+      "Send, Read, Send programs and Read all now first check that the sampler answers (about 1.5 s), and stop with a plain message if it does not, instead of working through a 13 s send or a long read.",
+      "Tooltips are shorter throughout (Crunch ½, Re-cut ½, Live edit, programs and others)."
+    ]
+  },
+  {
+    "build": 131,
+    "version": "v0.3.9",
+    "date": "2026-12-12",
+    "items": [
+      "Buttons, menus and number boxes are smaller (28 px high, 13 px type, the same as S612rx), so the sound editing row no longer wraps the Undo button onto a second line.",
+      "The slot tick box now says ASK70 / SXM007: tick it if you have the ASK70 for 16 slots, whether or not the SXM007 battery backup board is fitted (that board does not change the slot count)."
+    ]
+  },
   {
     "build": 130,
     "version": "v0.3.8",
