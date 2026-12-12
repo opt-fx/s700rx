@@ -336,6 +336,8 @@ select option { color-scheme: dark; }
 #installBtn { display: none; font-size: 12px; padding: 0 11px; margin-left: auto; align-self: center; } #installBtn.show { display: inline-block; }
 .installbar { display: none; align-items: center; gap: 12px; margin: 10px 20px 0; background: #e8e3d3; border: 1px solid #b7ae93; border-radius: 8px; padding: 10px 14px; font-size: 13px; }
 .installbar.show { display: flex; } .installbar .msg { flex: 1; } .installbar .msg b { color: var(--accent); }
+/* settings sent by Live edit, sound not yet: amber */
+.sync.part { background:#a8741f; color:#fbf3df; border:0; } .cap .sync.part { background:#c58b2a; color:#1c1306; }
 
 </style>
 </head>
@@ -482,7 +484,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 120">v0.2.1</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 121">v0.2.1</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -1993,7 +1995,13 @@ var isOnUnit = (i, s) => {
   const r = hasSound(s) && onUnit.get(s);
   return !!r && r.data === dataSig2(s) && r.params === paramSig(i, s);
 };
-var syncTip = (i, s) => isOnUnit(i, s) ? "The sampler holds this sound and these settings (as of the last send or read in this session; the sampler may have been changed from its front panel since)" : onUnit.get(s) ? "Changed on this computer since it was last on the sampler: send it again to update the sampler" : "Only on this computer: not yet sent to the sampler in this session";
+var isPart = (i, s) => {
+  const r = hasSound(s) && onUnit.get(s);
+  return !!r && !!r.part && !isOnUnit(i, s) && r.params === paramSig(i, s) && r.data !== dataSig2(s);
+};
+var syncLabel = (i, s) => isOnUnit(i, s) ? "ON SAMPLER" : isPart(i, s) ? "SETTINGS SENT" : "ON COMPUTER";
+var syncCls = (i, s) => isOnUnit(i, s) ? "on" : isPart(i, s) ? "part" : "off";
+var syncTip = (i, s) => isPart(i, s) ? "The sampler has these settings (sent by Live edit) but still holds the old sound: press Send slot to send the new sound" : isOnUnit(i, s) ? "The sampler holds this sound and these settings (as of the last send or read in this session; the sampler may have been changed from its front panel since)" : onUnit.get(s) ? "Changed on this computer since it was last on the sampler: send it again to update the sampler" : "Only on this computer: not yet sent to the sampler in this session";
 var save = (bytes, name, type = "application/octet-stream") => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([bytes], { type }));
@@ -2046,7 +2054,7 @@ function renderSlots() {
     d.className = "slot" + (i === state.sel ? " sel" : "") + (hasSound(s) ? "" : " empty");
     d.tabIndex = 0;
     const secs = hasSound(s) ? ((s.end - s.start) / rateOf(s.bandwidth)).toFixed(2) + " s \xB7 " + SCAN[s.scan] : "empty";
-    d.innerHTML = `<div class="n">S${i + 1}${hasSound(s) ? `<span class="sync ${isOnUnit(i, s) ? "on" : "off"}" title="${syncTip(i, s)}">${isOnUnit(i, s) ? "ON SAMPLER" : "ON COMPUTER"}</span>` : ""}</div><canvas></canvas><div class="nm"></div><div class="mt">${secs}</div>`;
+    d.innerHTML = `<div class="n">S${i + 1}${hasSound(s) ? `<span class="sync ${syncCls(i, s)}" title="${syncTip(i, s)}">${syncLabel(i, s)}</span>` : ""}</div><canvas></canvas><div class="nm"></div><div class="mt">${secs}</div>`;
     d.querySelector(".nm").textContent = hasSound(s) ? s.name : "";
     d.onclick = d.onpointerdown = () => {
       if (state.sel === i) return;
@@ -2577,9 +2585,9 @@ function syncControls() {
     const cap = $("sampleCap");
     cap.textContent = hasSound(s) ? `Sample \xB7 slot S${state.sel + 1} \xB7 ${s.name}` : `Sample \xB7 slot S${state.sel + 1}`;
     if (hasSound(s)) {
-      const on = isOnUnit(state.sel, s), b = document.createElement("span");
-      b.className = "sync cap " + (on ? "on" : "off");
-      b.textContent = on ? "ON SAMPLER" : "ON COMPUTER";
+      const b = document.createElement("span");
+      b.className = "sync cap " + syncCls(state.sel, s);
+      b.textContent = syncLabel(state.sel, s);
       b.title = syncTip(state.sel, s);
       cap.append(b);
     }
@@ -3975,7 +3983,10 @@ setInterval(() => {
     link.send(paramsMessage(link.channel, i, s, link.id));
     {
       const r = onUnit.get(s);
-      if (r) r.params = paramSig(i, s);
+      if (r) {
+        r.params = paramSig(i, s);
+        if (r.data !== dataSig2(s)) r.part = true;
+      }
     }
     renderSlots();
     syncControls();
@@ -4099,12 +4110,13 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
   {
-    "build": 120,
+    "build": 121,
     "version": "v0.2.1",
     "date": "2026-12-12",
     "items": [
       "Knobs no longer keep the mouse wheel or arrow keys after the pointer leaves them: click a knob first, then scroll or use the arrows, and the page scrolls normally otherwise.",
       "Program zones, their list entries and the keyboard highlight now let go when the pointer leaves, and a zone drag or held note ends cleanly if the mouse release is missed.",
+      "With Live edit on, a slot whose settings were sent but whose sound was not (for example after Crunch) now says SETTINGS SENT in amber instead of ON COMPUTER; press Send slot to send the new sound.",
       "Added screenshots and a fuller README, including how to resend samples after a program change."
     ]
   },
