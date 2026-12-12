@@ -359,6 +359,8 @@ select option { color-scheme: dark; }
 .sgrid .gl { color:var(--ink); font-size:13px; font-weight:500; }
 .sgrid, .sgrid.wide { grid-template-columns:64px repeat(2,minmax(0,1fr)); }
 .sgrid { column-gap:10px; }
+/* narrower windows: the four knob groups do not fit one row, so they sit two by two instead of leaving Velocity alone on a second row */
+@media (max-width:1440px) { .knobs { display:grid; grid-template-columns:auto auto; justify-content:space-between; row-gap:10px; } .knobs .kgroup:nth-child(odd) { border-left:0; padding-left:2px; } .knobs .kgroup:nth-child(n+3) { border-top:1px solid var(--edge); padding-top:10px; } }
 
 </style>
 </head>
@@ -505,7 +507,7 @@ select option { color-scheme: dark; }
     </div>
   </div>
 </main>
-<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 132">v0.4.0</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
+<footer class="credit"><div class="frow"><p class="disc">Works in Chrome and Edge, which support Web MIDI, so they can connect to a sampler.</p><p class="line"><a class="kofi" href="https://ko-fi.com/optfx">Support OPT-FX on Ko-fi</a><span class="sep">·</span><a class="kofi home" href="https://opt-fx.com/" target="_blank" rel="noopener" title="All the OPT-FX apps">More apps at opt-fx.com</a><span class="sep">·</span><span>Made by OPT</span><span class="ver" title="Build 133">v0.4.1</span><a class="homelogo" href="https://opt-fx.com/" target="_blank" rel="noopener" title="OPT-FX home" aria-label="OPT-FX home"><svg viewBox="0 0 400 400" role="img" aria-label="OPT logo: a striped sun"><defs><mask id="sunmaskf"><rect width="400" height="400" fill="#fff"/><rect y="224" width="400" height="8"/><rect y="262" width="400" height="13"/><rect y="302" width="400" height="18"/><rect y="344" width="400" height="24"/></mask></defs><circle cx="200" cy="200" r="196" fill="#FF8A1F" mask="url(#sunmaskf)"/></svg></a></p></div></footer>
 <script type="module">
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -4532,6 +4534,14 @@ try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || loc
 </script>
 <script id="whatsnew-data" type="application/json" data-app="S700rx" data-key="s700rx_whatsnew" data-legacy="s700rx_build" data-accent="#d9cfae">
 [
+  {
+    "build": 133,
+    "version": "v0.4.1",
+    "date": "2026-12-12",
+    "items": [
+      "In windows narrower than about 1440 px the knob groups now sit two by two (Out and LFO, then Tune and Velocity) instead of leaving Velocity on a row of its own."
+    ]
+  },
   {
     "build": 132,
     "version": "v0.4.0",
